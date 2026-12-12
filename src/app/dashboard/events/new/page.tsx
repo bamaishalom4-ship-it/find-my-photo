@@ -1,6 +1,8 @@
 import { NewEventForm } from "@/components/photographer/NewEventForm";
 import { getAppConfig } from "@/config/app";
 
+export const dynamic = "force-dynamic";
+
 export default function NewEventPage() {
   const config = getAppConfig();
   return (

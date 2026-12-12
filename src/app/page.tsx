@@ -95,8 +95,19 @@ export default async function HomePage() {
                 {formatMinorCurrency(demoEvent.pricePerPhoto, demoEvent.currency)} / photo ·{" "}
                 {formatMinorCurrency(demoEvent.galleryCap, demoEvent.currency)} cap
               </div>
-              <div className="mt-2 font-mono text-[11px] text-mute">
-                slug: /e/{demoEvent.slug}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Link
+                  href={`/e/${demoEvent.slug}`}
+                  className="btn-primary px-3 py-1.5 text-xs"
+                >
+                  Open demo guest gallery →
+                </Link>
+                <Link
+                  href="/s/lumen-studio"
+                  className="btn-ghost px-3 py-1.5 text-xs"
+                >
+                  Studio profile
+                </Link>
               </div>
             </div>
           ) : (
