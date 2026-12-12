@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find My Photos – Photographer prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e9;--ink:#1d1a17;--mute:#6f675d;--line:#e3dbcf;--card:#fffdf9;--acc:#0e6b5c;--acc2:#0a5246;--accbg:#e2efeb;--gold:#b8872f;--err:#a33a2a;--errbg:#f6e3df;--warn:#f3e6c8}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+h1,h2,h3{font-family:Fraunces,serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:#1d1a17;color:#efe8dc;padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{font-family:Fraunces,serif;font-size:19px;padding:4px 10px 18px;color:#fff}
+.brand small{display:block;font:500 11px 'Plus Jakarta Sans';color:#a9a094;margin-top:2px}
+nav a{padding:10px 12px;border-radius:10px;color:#d8cfc2;text-decoration:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+nav a:hover{background:#2b2723}nav a.on{background:var(--acc);color:#fff}
+nav .b{background:var(--gold);color:#1d1a17;border-radius:99px;font-size:11px;font-weight:600;padding:1px 7px}
+nav .me{margin-top:auto;font-size:12px;color:#a9a094;padding:10px}
+main{padding:28px 32px 60px;max-width:1100px;width:100%}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.sub{color:var(--mute);margin-top:4px}
+.btn{border:0;background:var(--acc);color:#fff;font:600 14px 'Plus Jakarta Sans';padding:10px 16px;border-radius:10px;cursor:pointer}
+.btn:hover{background:var(--acc2)}.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.g:hover{background:#efe8dc}
+.btn.d{background:var(--err)}.btn.s{padding:6px 10px;font-size:12px;border-radius:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px}
+.kpi .l{font-size:12px;color:var(--mute)}.kpi .v{font:600 26px Fraunces,serif;margin-top:4px}.kpi .d{font-size:12px;color:var(--acc);margin-top:2px}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.brand{width:100%;padding-bottom:6px}nav .me{display:none}main{padding:18px 14px 60px}.grid2{grid-template-columns:1fr}}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.thumb{width:48px;height:48px;border-radius:10px;overflow:hidden;flex:none}.thumb svg{width:100%;height:100%;display:block}
+.grow{flex:1;min-width:0}.t{font-weight:600}.m{color:var(--mute);font-size:12px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--accbg);color:var(--acc)}
+.pill.w{background:var(--warn);color:#7a5a10}.pill.e{background:var(--errbg);color:var(--err)}.pill.n{background:#ece5d8;color:var(--mute)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0;overflow-x:auto}
+.tabs a{padding:10px 14px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+.tabs a.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;background:#fbf8f2;cursor:pointer}
+.drop:hover{border-color:var(--acc)}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.pipe div{background:#fbf8f2;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.pipe b{display:block;font:600 20px Fraunces,serif}.pipe span{font-size:11px;color:var(--mute)}
+.file{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.bar{height:6px;background:var(--line);border-radius:3px;flex:1;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}.bar.f i{background:var(--err)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pt{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:2px solid transparent;cursor:pointer}.pt svg{width:100%;height:100%;display:block}
+.pt.hl{border-color:var(--gold)}.pt.hid{opacity:.35}
+.pt .b{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:2px 6px}
+.pt .st{position:absolute;right:6px;top:6px;background:var(--gold);color:#fff;font-size:11px;border-radius:6px;padding:2px 6px}
+label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.two{grid-template-columns:1fr}}
+.sw{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.sw:last-child{border:0}
+.sw input{width:18px;height:18px;accent-color:var(--acc);margin-top:2px}
+.note{background:var(--warn);border-radius:12px;padding:12px;font-size:13px;color:#5d4710;margin:10px 0}
+.ok{background:var(--accbg);color:var(--acc2)}
+.share{display:grid;grid-template-columns:1fr 200px;gap:16px}@media(max-width:700px){.share{grid-template-columns:1fr}}
+.link{display:flex;gap:8px}.link input{flex:1;background:#fbf8f2}
+.wa{background:#e7f6dd;border-radius:14px;padding:12px;font-size:13px;white-space:pre-wrap;margin-top:8px;border:1px solid #cfe8bf}
+.bars{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:10px}.bars div{flex:1;background:var(--acc);border-radius:6px 6px 0 0;position:relative;min-height:4px}.bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mute);font-weight:500;padding:8px 6px;border-bottom:1px solid var(--line)}td{padding:10px 6px;border-bottom:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(29,26,23,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}.modal.on{display:flex}.modal .in{background:var(--card);border-radius:18px;padding:22px;max-width:440px;width:100%}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d1a17;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;display:none;z-index:30}.toast.on{display:block}
+.fee{background:#fbf8f2;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fee .r{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}
+.hide{display:none}
+</style></head><body>
+<div class="app">
+<nav>
+ <div class="brand">Find My Photos<small>Lumen Studio · Photographer</small></div>
+ <a data-p="dash" class="on">Dashboard</a>
+ <a data-p="events">Events</a>
+ <a data-p="inbox">Requests <span class="b" id="inb">4</span></a>
+ <a data-p="payouts">Payouts</a>
+ <a data-p="privacy">Privacy</a>
+ <div class="me">Prototype · sample data only</div>
+</nav>
+<main id="main"></main>
+</div>
+<div class="modal" id="modal"><div class="in" id="mbody"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const fmt=n=>'₦'+n.toLocaleString();
+const pal=[['#f2c6a0','#7a3e2b'],['#c9d9c0','#34553f'],['#f0e0a8','#8a6a1f'],['#d7c3e6','#4a3563'],['#a9c8de','#27506b'],['#f2b5b5','#8a2f3a'],['#e8d4b8','#5c4528'],['#b8e0d0','#1f5c4d']];
+function photo(n){const [a,b]=pal[n%8];const x=30+(n*13)%40,h=20+(n*7)%14;return `<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="p${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="125" fill="url(#p${n})"/><circle cx="${x}" cy="48" r="${h/2.6}" fill="#3a2a22" opacity=".85"/><path d="M${x-17} 125 q0-52 17-52 q17 0 17 52z" fill="#3a2a22" opacity=".85"/>${n%3?`<circle cx="${100-x+8}" cy="54" r="${h/3}" fill="#2a1d17" opacity=".7"/><path d="M${100-x-6} 125 q0-42 14-42 q14 0 14 42z" fill="#2a1d17" opacity=".7"/>`:''}</svg>`}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
+function modal(h){$('#mbody').innerHTML=h;$('#modal').classList.add('on')}
+function closeM(){$('#modal').classList.remove('on')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+
+/* state */
+const events=[
+ {id:1,t:"Ada & Tunde's Wedding",d:'6 Dec 2026',s:'Live',photos:1248,sales:482500,guests:212,faces:true,access:'PIN',ph:1},
+ {id:2,t:'Zenith Bank Staff Retreat',d:'28 Nov 2026',s:'Live',photos:640,sales:96000,guests:88,faces:true,access:'Public',ph:3},
+ {id:3,t:'Chidi 40th Birthday',d:'20 Dec 2026',s:'Draft',photos:0,sales:0,guests:0,faces:true,access:'Approval',ph:5},
+ {id:4,t:'UniAbuja Convocation',d:'2 Oct 2026',s:'Closed',photos:2310,sales:641000,guests:540,faces:false,access:'Public',ph:7}];
+let reqs=[
+ {id:1,type:'Find me',who:'Guest · 0803 ••• 4412',ev:1,msg:'My selfie found nothing. I wore a red gele and sat at table 7.',st:'open'},
+ {id:2,type:'Access approval',who:'Guest · Ngozi O.',ev:3,msg:'Requesting access to Chidi 40th Birthday.',st:'open'},
+ {id:3,type:'Privacy concern',who:'Guest · anonymous',ev:1,msg:'Please hide photo IMG_0841. It shows my child.',st:'open'},
+ {id:4,type:'Wrong match',who:'Guest · 0812 ••• 9087',ev:2,msg:'Several photos matched me but are another person.',st:'open'}];
+let page='dash',tab='upload',cur=events[0];
+const hl=new Set([2,5,9]),hid=new Set([14]);
+
+function nav(p,id){page=p;if(id)cur=events.find(e=>e.id===id);if(p==='event')tab='upload';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===(p==='event'||p==='new'?'events':p)));render();window.scrollTo(0,0)}
+document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>nav(a.dataset.p));
+function openCount(){return reqs.filter(r=>r.st==='open').length}
+function render(){$('#inb').textContent=openCount();$('#inb').style.display=openCount()?'':'none';
+ const m=$('#main');({dash,events:evList,event:evPage,new:newEv,inbox,payouts,privacy})[page](m)}
+
+function pillFor(s){return `<span class="pill ${s==='Draft'?'n':s==='Closed'?'w':''}">${s}</span>`}
+function dash(m){
+ m.innerHTML=`<div class="hd"><div><h1>Good morning</h1><div class="sub">Here is how Lumen Studio is doing this week.</div></div><button class="btn" onclick="nav('new')">+ New event</button></div>
+ <div class="kpis"><div class="card kpi"><div class="l">Sales this week</div><div class="v">${fmt(184500)}</div><div class="d">+22% vs last week</div></div>
+ <div class="card kpi"><div class="l">Live events</div><div class="v">2</div><div class="d">1 draft</div></div>
+ <div class="card kpi"><div class="l">Pending payout</div><div class="v">${fmt(142300)}</div><div class="d">Next payout Mon 14 Dec</div></div>
+ <div class="card kpi"><div class="l">Needs attention</div><div class="v">${openCount()}</div><div class="d" style="color:var(--err)">Requests waiting</div></div></div>
+ <div class="grid2"><div class="card"><h3>Events</h3>${events.map(e=>`<div class="row" style="cursor:pointer" onclick="nav('event',${e.id})"><div class="thumb">${photo(e.ph)}</div><div class="grow"><div class="t">${e.t}</div><div class="m">${e.d} · ${e.photos} photos · ${e.guests} guests</div></div><div style="text-align:right">${pillFor(e.s)}<div class="m" style="margin-top:4px">${fmt(e.sales)}</div></div></div>`).join('')}</div>
+ <div class="card"><h3>Recent activity</h3>
+ <div class="row"><div class="grow"><div class="t">12 new purchases</div><div class="m">Ada &amp; Tunde · last 24 hours</div></div></div>
+ <div class="row"><div class="grow"><div class="t">Upload finished</div><div class="m">Zenith Retreat · 640 photos indexed</div></div></div>
+ <div class="row"><div class="grow"><div class="t">Privacy request</div><div class="m">Photo hide requested · Ada &amp; Tunde</div></div><button class="btn g s" onclick="nav('inbox')">Review</button></div>
+ <div class="row"><div class="grow"><div class="t">Gallery expiring soon</div><div class="m">Zenith Retreat · 7 days left</div></div><button class="btn g s" onclick="toast('Extended by 30 days')">Extend</button></div></div></div>`}
+
+function evList(m){
+ m.innerHTML=`<div class="hd"><div><h1>Events</h1><div class="sub">${events.length} events</div></div><button class="btn" onclick="nav('new')">+ New event</button></div>
+ <div class="card">${events.map(e=>`<div class="row" style="cursor:pointer" onclick="nav('event',${e.id})"><div class="thumb">${photo(e.ph)}</div><div class="grow"><div class="t">${e.t}</div><div class="m">${e.d} · Access: ${e.access} · Face search ${e.faces?'on':'off'}</div></div><div class="m">${e.photos} photos</div><div style="min-width:90px;text-align:right">${pillFor(e.s)}<div class="m" style="margin-top:4px">${fmt(e.sales)}</div></div></div>`).join('')}</div>`}
+
+function evPage(m){const e=cur;
+ m.innerHTML=`<div class="hd"><div><button class="btn g s" onclick="nav('events')">← Events</button><h1 style="margin-top:10px">${e.t}</h1><div class="sub">${e.d} · ${pillFor(e.s)} · Access: ${e.access}</div></div><div><button class="btn g" onclick="tab='share';render()">Share</button></div></div>
+ <div class="tabs">${[['upload','Upload'],['gallery','Gallery'],['share','Share'],['requests','Requests'],['sales','Sales']].map(([k,l])=>`<a class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}${k==='requests'?` (${reqs.filter(r=>r.ev===e.id&&r.st==='open').length})`:''}</a>`).join('')}</div><div id="tb"></div>`;
+ ({upload:upTab,gallery:galTab,share:shTab,requests:rqTab,sales:saTab})[tab]($('#tb'))}
+
+/* upload simulation */
+let files=[],upTimer=null,paused=false;
+function mkFiles(){files=Array.from({length:8},(_,i)=>({n:`IMG_${String(1200+i).padStart(4,'0')}.jpg`,sz:(3+Math.random()*4).toFixed(1),p:i<2?100:0,st:i<2?'done':'wait',fail:i===5}));}
+function upTab(t){
+ if(!files.length)mkFiles();
+ const done=files.filter(f=>f.st==='done').length;
+ t.innerHTML=`<div class="drop" onclick="addFiles()"><h3>Drop photos here or tap to choose</h3><div class="m" style="margin-top:6px">Resumable uploads. If your connection drops, upload continues where it stopped. JPEG, PNG, HEIC.</div></div>
+ <div class="pipe"><div><b>${done+1240}</b><span>Uploaded</span></div><div><b>${done+1236}</b><span>Thumbnails + watermark</span></div><div><b>${done+1228}</b><span>Faces indexed</span></div><div><b>${files.filter(f=>f.st==='fail').length}</b><span>Failed</span></div></div>
+ <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Queue</h3><div><button class="btn g s" onclick="togglePause()">${paused?'Resume all':'Pause all'}</button> <button class="btn s" onclick="startUp()">Start upload</button></div></div>
+ <div id="fl">${files.map((f,i)=>fileRow(f,i)).join('')}</div></div>
+ <div class="note">Originals stay private. Guests only see watermarked previews until they pay. Duplicate photos are skipped automatically.</div>`}
+function fileRow(f,i){const lab={done:'Done',wait:'Waiting',up:'Uploading',fail:'Failed'}[f.st];return `<div class="file" id="f${i}"><div class="grow">${f.n}<div class="m">${f.sz} MB</div></div><div class="bar ${f.st==='fail'?'f':''}" style="max-width:160px"><i style="width:${f.p}%"></i></div><div style="width:70px" class="m">${lab}</div>${f.st==='fail'?`<button class="btn g s" onclick="retry(${i})">Retry</button>`:''}</div>`}
+function addFiles(){const k=files.length;for(let i=0;i<6;i++)files.push({n:`IMG_${1300+k+i}.jpg`,sz:(3+Math.random()*4).toFixed(1),p:0,st:'wait',fail:false});toast('6 photos added to the queue');render()}
+function startUp(){paused=false;clearInterval(upTimer);upTimer=setInterval(()=>{if(page!=='event'||tab!=='upload'){clearInterval(upTimer);return}if(paused)return;const f=files.find(x=>x.st==='wait'||x.st==='up');if(!f){clearInterval(upTimer);toast('Upload finished');return}f.st='up';f.p=Math.min(100,f.p+25);if(f.fail&&f.p>=50){f.st='fail';f.fail=false;f.p=50}else if(f.p>=100)f.st='done';render()},350)}
+function togglePause(){paused=!paused;if(!paused)startUp();render()}
+function retry(i){files[i].st='wait';files[i].p=0;toast('Retrying '+files[i].n);startUp()}
+
+function galTab(t){
+ t.innerHTML=`<div class="hd" style="margin-bottom:10px"><div class="m">Tap a photo to mark as a free highlight. Long list? Use bulk actions.</div><div><span class="pill">${hl.size} highlights</span> <span class="pill n">${hid.size} hidden</span></div></div>
+ <div class="pg">${Array.from({length:24},(_,i)=>`<div class="pt ${hl.has(i)?'hl':''} ${hid.has(i)?'hid':''}" onclick="photoMenu(${i})">${photo(i+1)}<div class="b">${(i*3)%5} faces</div>${hl.has(i)?'<div class="st">Free</div>':''}</div>`).join('')}</div>`}
+function photoMenu(i){modal(`<h3>IMG_${1200+i}.jpg</h3><div class="thumb" style="width:100%;height:200px;margin:12px 0;border-radius:14px">${photo(i+1)}</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="hl.has(${i})?hl.delete(${i}):hl.add(${i});closeM();render();toast('Highlight updated')">${hl.has(i)?'Remove from highlights':'Mark as free highlight'}</button>
+ <button class="btn g" onclick="hid.has(${i})?hid.delete(${i}):hid.add(${i});closeM();render();toast('Visibility updated')">${hid.has(i)?'Unhide':'Hide from guests'}</button>
+ <button class="btn d" onclick="confirmDel(${i})">Delete</button></div>`)}
+function confirmDel(i){modal(`<h3>Delete this photo?</h3><p class="sub">The original, previews and its face entries will be removed. Guests who already paid keep their downloads for the entitlement period. This cannot be undone.</p><div style="display:flex;gap:8px;margin-top:14px"><button class="btn d" onclick="closeM();toast('Photo deleted (simulated)')">Delete permanently</button><button class="btn g" onclick="closeM()">Cancel</button></div>`)}
+
+function shTab(t){const e=cur,url='findmyphotos.app/e/'+(['k9x2','m4qd','p7zt','u2wc'][e.id-1]);
+ const msg=`Hello! Find your photos from ${e.t}.\n1. Open the link\n2. Take a quick selfie\n3. Pick the photos you want\n${e.access==='PIN'?'PIN: 4821\n':''}\nhttps://${url}`;
+ t.innerHTML=`<div class="share"><div><div class="card"><h3>Event link</h3><div class="link" style="margin-top:8px"><input type="text" readonly value="https://${url}"><button class="btn" onclick="toast('Link copied')">Copy</button></div>
+ ${e.access==='PIN'?`<label class="f">PIN</label><div class="link"><input type="text" readonly value="4821"><button class="btn g" onclick="toast('New PIN generated: 6093')">New PIN</button></div>`:''}
+ <label class="f">WhatsApp message</label><div class="wa">${msg}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="toast('Opening WhatsApp (simulated)')">Share on WhatsApp</button><button class="btn g" onclick="toast('Message copied')">Copy message</button></div></div>
+ <div class="note">Anyone with this link can reach the event page. ${e.access==='Public'?'Use PIN or approval mode if you want to control who can search.':e.access==='PIN'?'Guests must enter the PIN before they can search.':'You approve each guest before they can search.'}</div></div>
+ <div class="card" style="text-align:center"><h3>QR code</h3>${qr(e.id)}<div class="m" style="margin:8px 0">Sample pattern only</div><button class="btn g s" onclick="toast('PNG downloaded (simulated)')">Download PNG</button> <button class="btn s" style="margin-top:6px" onclick="toast('Print-ready sign with privacy notice (simulated)')">Print sign (PDF)</button></div></div>`}
+function qr(seed){let s='',n=21;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);let on=((x*7+y*13+seed*5)%3===0)^((x+y)%5===0);if(f){const lx=x%14<7?x%14:x-14,ly=y%14<7?y%14:y-14;on=(lx===0||lx===6||ly===0||ly===6||(lx>1&&lx<5&&ly>1&&ly<5))}if(on)s+=`<rect x="${x*6}" y="${y*6}" width="6" height="6"/>`}return `<svg viewBox="0 0 126 126" style="width:100%;max-width:160px;margin-top:10px" fill="#1d1a17"><rect width="126" height="126" fill="#fff"/>${s}</svg>`}
+
+function rqTab(t){const list=reqs.filter(r=>r.ev===cur.id);t.innerHTML=`<div class="card">${list.length?list.map(reqRow).join(''):'<div class="m" style="padding:20px;text-align:center">No requests for this event.</div>'}</div>`}
+function reqRow(r){const ev=events.find(e=>e.id===r.ev);return `<div class="row" style="align-items:flex-start"><div class="grow"><div><span class="pill ${r.type==='Privacy concern'?'e':r.type==='Wrong match'?'w':''}">${r.type}</span> <span class="m">${ev.t}</span></div><div class="t" style="margin-top:6px;font-weight:500">${r.msg}</div><div class="m">${r.who}</div></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${r.st==='open'?(r.type==='Access approval'?`<button class="btn s" onclick="resolve(${r.id},'Approved')">Approve</button><button class="btn g s" onclick="resolve(${r.id},'Denied')">Deny</button>`:r.type==='Privacy concern'?`<button class="btn s" onclick="resolve(${r.id},'Photo hidden')">Hide photo</button><button class="btn g s" onclick="resolve(${r.id},'Resolved')">Resolve</button>`:`<button class="btn s" onclick="resolve(${r.id},'Reply sent')">Reply</button><button class="btn g s" onclick="resolve(${r.id},'Resolved')">Resolve</button>`):`<span class="pill n">${r.res}</span>`}</div></div>`}
+function resolve(id,what){const r=reqs.find(x=>x.id===id);r.st='done';r.res=what;toast(what+' (guest notified)');render()}
+function inbox(m){m.innerHTML=`<div class="hd"><div><h1>Requests</h1><div class="sub">Find-me, approvals, wrong matches and privacy concerns across all events.</div></div></div><div class="card">${reqs.map(reqRow).join('')}</div><div class="note">You can see messages and aggregate counts only. Guest selfies are never shown to photographers.</div>`}
+
+function saTab(t){const e=cur,days=[8,14,31,22,40,18,26];
+ t.innerHTML=`<div class="kpis"><div class="card kpi"><div class="l">Views</div><div class="v">${e.guests*3}</div></div><div class="card kpi"><div class="l">Selfie searches</div><div class="v">${e.guests}</div></div><div class="card kpi"><div class="l">Match rate</div><div class="v">${e.guests?'91%':'-'}</div></div><div class="card kpi"><div class="l">Conversion</div><div class="v">${e.guests?'34%':'-'}</div></div></div>
+ <div class="card"><h3>Revenue by day</h3><div class="bars" style="margin-bottom:24px">${days.map((d,i)=>`<div style="height:${d*3}px"><span>${['M','T','W','T','F','S','S'][i]}</span></div>`).join('')}</div></div>
+ <div class="card" style="margin-top:12px"><h3>Recent purchases</h3><table><tr><th>Guest</th><th>Items</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
+ ${[['Guest 0803 ••• 4412','Full gallery (47)',3000,'Paid'],['Guest 0812 ••• 9087','3 photos',1500,'Paid'],['Third-party payer (UK)','Full gallery (31)',3000,'Paid'],['Guest 0705 ••• 1120','6 photos',3000,'Pending transfer']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${fmt(r[2])}</td><td>${fmt(r[2]*.1)}</td><td>${fmt(r[2]*.9)}</td><td><span class="pill ${r[3]==='Paid'?'':'w'}">${r[3]}</span></td></tr>`).join('')}</table><div class="m" style="margin-top:8px">Totals reconcile with payment records. Refunded purchases are removed from net revenue.</div></div>`}
+
+function newEv(m){
+ m.innerHTML=`<div class="hd"><div><button class="btn g s" onclick="nav('events')">← Events</button><h1 style="margin-top:10px">New event</h1></div></div>
+ <div class="card"><h2>Details</h2><label class="f">Event title</label><input type="text" id="nt" value="Chidi 40th Birthday">
+ <div class="two"><div><label class="f">Event date</label><input type="date" value="2026-12-20"></div><div><label class="f">Gallery open for</label><select><option>30 days</option><option selected>90 days</option><option>180 days</option></select></div></div></div>
+ <div class="card" style="margin-top:12px"><h2>Who can enter</h2>
+ <div class="sw"><input type="radio" name="ac" checked><div><b>Public link</b><div class="m">Anyone with the link or QR code can search.</div></div></div>
+ <div class="sw"><input type="radio" name="ac"><div><b>PIN protected</b><div class="m">Guests need a PIN. Attempts are rate limited.</div></div></div>
+ <div class="sw"><input type="radio" name="ac"><div><b>Approval required</b><div class="m">You approve each guest before they can search.</div></div></div></div>
+ <div class="card" style="margin-top:12px"><h2>Face search and privacy</h2>
+ <div class="sw"><input type="checkbox" id="fs" checked onchange="$('#fsn').classList.toggle('hide',!this.checked)"><div><b>Let guests find photos with a selfie</b><div class="m">Guests give explicit consent. Selfies and face data are deleted after 24 hours or 30 days after the event.</div></div></div>
+ <div id="fsn" class="note">By turning this on you confirm you will show the privacy notice on your QR sign and accept the data processing terms. <label style="display:block;margin-top:6px"><input type="checkbox" id="tc"> I accept the terms</label></div>
+ <div class="sw"><input type="checkbox"><div><b>Allow children to be searched</b><div class="m">Off by default. When on, a guardian consent line is shown.</div></div></div>
+ <div class="sw"><input type="checkbox"><div><b>Allow selfie upload from gallery</b><div class="m">Camera-only is safer against people searching for someone else.</div></div></div></div>
+ <div class="card" style="margin-top:12px"><h2>Pricing</h2><div class="two"><div><label class="f">Price per photo (₦)</label><input type="number" id="pp" value="500" oninput="fee()"></div><div><label class="f">Full gallery cap (₦)</label><input type="number" id="cp" value="3000" oninput="fee()"></div></div>
+ <label class="f">Sponsorship</label><select><option>Guests pay</option><option>Free highlights, guests pay for the rest</option><option>Host sponsors everything (download cap per guest)</option></select>
+ <div class="fee" id="feeb"></div></div>
+ <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" onclick="create()">Create event</button><button class="btn g" onclick="nav('events')">Cancel</button></div>`;fee()}
+function fee(){const pp=+$('#pp').value||0,cp=+$('#cp').value||0,pf=50;const ex=Math.min(pp*8,cp);const plat=Math.round(ex*.1);$('#feeb').innerHTML=`<b>Example: guest buys 8 photos</b><div class="r"><span>Photos (${pp} × 8, capped at ${fmt(cp)})</span><b>${fmt(ex)}</b></div><div class="r"><span>Processing fee (guest pays)</span><b>${fmt(pf)}</b></div><div class="r"><span>Platform fee (10%)</span><b>-${fmt(plat)}</b></div><div class="r" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>You receive</span><b>${fmt(ex-plat)}</b></div><div class="m" style="margin-top:6px">Price changes never affect past purchases.</div>`}
+function create(){if($('#fs').checked&&!$('#tc').checked){toast('Please accept the terms to enable face search');return}events.unshift({id:events.length+1,t:$('#nt').value||'Untitled event',d:'20 Dec 2026',s:'Draft',photos:0,sales:0,guests:0,faces:$('#fs').checked,access:'Public',ph:2});toast('Event created. Next: upload photos');nav('event',events[0].id)}
+
+function payouts(m){m.innerHTML=`<div class="hd"><div><h1>Payouts</h1><div class="sub">Net earnings after platform fees.</div></div></div>
+ <div class="kpis"><div class="card kpi"><div class="l">Available</div><div class="v">${fmt(142300)}</div></div><div class="card kpi"><div class="l">Pending (clearing)</div><div class="v">${fmt(38200)}</div></div><div class="card kpi"><div class="l">Paid out all time</div><div class="v">${fmt(1020400)}</div></div></div>
+ <div class="card"><h3>Payout method</h3><div class="row"><div class="grow"><div class="t">GTBank ••••4821</div><div class="m">Lumen Studio Ltd · verified</div></div><button class="btn g s" onclick="toast('Changing payout details requires a code sent to your email')">Change</button></div></div>
+ <div class="card" style="margin-top:12px"><h3>History</h3><table><tr><th>Date</th><th>Period</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>${[['7 Dec','30 Nov – 6 Dec',320000],['30 Nov','23 – 29 Nov',184000],['23 Nov','16 – 22 Nov',95500]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${fmt(r[2])}</td><td>${fmt(r[2]*.1)}</td><td>${fmt(r[2]*.9)}</td><td><span class="pill">Paid</span></td></tr>`).join('')}</table></div>`}
+
+function privacy(m){m.innerHTML=`<div class="hd"><div><h1>Privacy and compliance</h1><div class="sub">Keep your guests' data safe and your events compliant.</div></div></div>
+ <div class="kpis"><div class="card kpi"><div class="l">Consents recorded</div><div class="v">412</div></div><div class="card kpi"><div class="l">Opt-outs</div><div class="v">3</div><div class="d">Hidden from other searches</div></div><div class="card kpi"><div class="l">Deletion requests</div><div class="v">9</div><div class="d">All completed</div></div><div class="card kpi"><div class="l">Policy version</div><div class="v">v1.2</div></div></div>
+ <div class="card"><h3>Data retention</h3><div class="sw"><div class="grow"><b>Guest selfies and face data</b><div class="m">Deleted 24 hours after the guest session ends, or 30 days after the event.</div></div><span class="pill">Automatic</span></div>
+ <div class="sw"><div class="grow"><b>Event photos</b><div class="m">Kept for the gallery period you set, then archived or deleted.</div></div><span class="pill">Per event</span></div></div>
+ <div class="card" style="margin-top:12px"><h3>End an event and purge face data</h3><p class="sub">Use this when an event is over. Guests with paid downloads keep access. Face search stops working for that event.</p><div style="margin-top:12px"><select id="pe">${events.filter(e=>e.faces).map(e=>`<option>${e.t}</option>`).join('')}</select></div><button class="btn d" style="margin-top:10px" onclick="purge()">End event and purge face data</button></div>`}
+function purge(){const n=$('#pe').value;modal(`<h3>Purge face data?</h3><p class="sub">This removes all selfies and face entries for "${n}". Guests can no longer search by face. This cannot be undone. Type PURGE to confirm.</p><input type="text" id="cf" style="margin:12px 0" placeholder="PURGE"><div style="display:flex;gap:8px"><button class="btn d" onclick="if($('#cf').value==='PURGE'){closeM();toast('Face data purged (simulated)')}else toast('Type PURGE to confirm')">Purge</button><button class="btn g" onclick="closeM()">Cancel</button></div>`)}
+render();
+</script></body></html>

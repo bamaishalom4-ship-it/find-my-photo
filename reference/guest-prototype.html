@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find My Photos – guest flow prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e9;--ink:#1d1a17;--mute:#6f675d;--line:#e3dbcf;--card:#fffdf9;--acc:#0e6b5c;--acc2:#0a5246;--gold:#b8872f;--err:#a33a2a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:#d9d1c4;display:flex;align-items:center;justify-content:center;font-size:15px}
+.stage{display:flex;gap:32px;align-items:center;padding:16px}
+.note{max-width:220px;font-size:13px;color:#4b443b;line-height:1.5}
+.note b{display:block;font-family:Fraunces,serif;font-size:18px;margin-bottom:6px;font-weight:600}
+.note ol{padding-left:18px;margin-top:10px}.note li{margin:4px 0}.note li.on{color:var(--acc);font-weight:600}
+.phone{width:380px;height:760px;max-height:calc(100vh - 24px);background:var(--bg);border-radius:36px;border:8px solid #1d1a17;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.screen{position:absolute;inset:0;padding:28px 22px 22px;display:none;flex-direction:column;overflow-y:auto;animation:in .25s ease}
+.screen.on{display:flex}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-family:Fraunces,serif;font-weight:600;font-size:28px;line-height:1.15;letter-spacing:-.01em}
+h2{font-family:Fraunces,serif;font-weight:600;font-size:24px;line-height:1.2}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:8px}
+p.lead{color:var(--mute);margin-top:10px;line-height:1.55}
+.btn{border:0;background:var(--acc);color:#fff;font:600 16px 'Plus Jakarta Sans';padding:15px;border-radius:14px;width:100%;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--acc2)}.btn:disabled{background:#b9c9c5;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{background:#efe8dc}
+.link{background:none;border:0;color:var(--mute);font:500 13px 'Plus Jakarta Sans';text-decoration:underline;cursor:pointer;padding:8px}
+.spacer{flex:1}
+.hero{height:170px;border-radius:20px;margin:18px 0;overflow:hidden;position:relative}
+.hero svg{width:100%;height:100%}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--mute);margin:16px 0;cursor:pointer}
+.consent input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:1px}
+.privacy{font-size:12px;color:var(--mute);background:#efe8dc;border-radius:12px;padding:10px 12px;line-height:1.45}
+.cam{width:230px;height:230px;border-radius:50%;margin:22px auto 10px;position:relative;background:#2a2622;overflow:hidden;border:3px solid var(--acc)}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.tips{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);margin:8px 0 14px}
+.tips span::before{content:"•";color:var(--acc);margin-right:8px}
+.spin{width:96px;height:96px;border-radius:50%;margin:60px auto 24px;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:18px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.status{text-align:center;color:var(--mute);margin-top:6px;min-height:22px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pill{font-size:12px;font-weight:600;background:#e2efeb;color:var(--acc);padding:5px 10px;border-radius:99px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.ph-t{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/5;cursor:pointer;border:2px solid transparent;background:#ddd}
+.ph-t svg{width:100%;height:100%;display:block}
+.ph-t.sel{border-color:var(--acc)}
+.ph-t .ck{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}
+.ph-t.sel .ck{background:var(--acc)}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:rgba(255,255,255,.55);font:600 13px 'Plus Jakarta Sans';letter-spacing:.12em;transform:rotate(-24deg);text-shadow:0 0 6px rgba(0,0,0,.25);white-space:nowrap}
+.unlocked .wm{display:none}
+.sticky{position:sticky;bottom:-22px;background:linear-gradient(transparent,var(--bg) 18%);padding:14px 0 22px;margin-top:auto}
+.sheet{position:absolute;inset:0;background:rgba(29,26,23,.5);display:none;align-items:flex-end;z-index:5}.sheet.on{display:flex}
+.sheet .in{background:var(--card);width:100%;border-radius:24px 24px 0 0;padding:22px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:13px;margin:8px 0;cursor:pointer;background:#fff}
+.opt.sel{border-color:var(--acc);background:#eef6f3}
+.opt .r{width:18px;height:18px;border:2px solid var(--line);border-radius:50%;flex:none}.opt.sel .r{border:5px solid var(--acc)}
+.opt small{display:block;color:var(--mute);font-size:12px}
+.row{display:flex;justify-content:space-between;font-size:14px;margin:6px 0;color:var(--mute)}.row b{color:var(--ink)}
+.tot{font-weight:600;font-size:16px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.tick{width:72px;height:72px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;margin:30px auto 18px}
+.center{text-align:center}
+.toast{position:absolute;left:22px;right:22px;bottom:90px;background:#1d1a17;color:#fff;padding:12px 14px;border-radius:12px;font-size:13px;display:none;z-index:9;text-align:center}
+.toast.on{display:block;animation:in .2s}
+.reset{position:absolute;top:10px;right:14px;z-index:8;font-size:11px;color:var(--mute);background:none;border:0;cursor:pointer;text-decoration:underline}
+.err{color:var(--err);font-size:13px;margin-top:8px;display:none}
+@media(max-width:700px){.note{display:none}.stage{padding:0}body{background:var(--bg)}.phone{width:100vw;height:100vh;max-height:none;border:0;border-radius:0}}
+</style></head><body>
+<div class="stage">
+<div class="note"><b>Guest flow prototype</b>Clickable mock of what a wedding guest sees after scanning the QR code. Photos, matching and payment are simulated.
+<ol id="steps"><li>Scan landing</li><li>Selfie</li><li>Matching</li><li>Your photos</li><li>Pay</li><li>Download</li></ol></div>
+
+<div class="phone" id="phone">
+<button class="reset" onclick="go('s1')">restart</button>
+
+<section class="screen on" id="s1">
+ <div class="eyebrow">Photos by Lumen Studio</div>
+ <h1>Ada &amp; Tunde's Wedding</h1>
+ <p class="lead">Saturday 6 December · Lagos. Take one selfie and we'll find every photo you appear in.</p>
+ <div class="hero" id="hero"></div>
+ <label class="consent"><input type="checkbox" id="consent"> <span>I agree that my selfie is used only to find my photos from this event, and is deleted afterwards.</span></label>
+ <div class="privacy">No account needed. Your selfie never leaves this event gallery and is deleted within 24 hours.</div>
+ <div class="spacer"></div>
+ <button class="btn" id="startBtn" disabled onclick="go('s2')">Find my photos</button>
+</section>
+
+<section class="screen" id="s2">
+ <button class="link" style="align-self:flex-start;padding-left:0" onclick="stopCam();go('s1')">← Back</button>
+ <h2>Take a clear selfie</h2>
+ <div class="cam" id="cam"><div class="ph" id="camPh"></div></div>
+ <div class="tips"><span>Face the light, no sunglasses or cap</span><span>Only you in the frame</span></div>
+ <div class="err" id="camErr">Camera not available here. You can use a demo selfie to continue.</div>
+ <div class="spacer"></div>
+ <button class="btn" id="snapBtn" onclick="snap()">Take selfie</button>
+ <button class="link" style="align-self:center" onclick="stopCam();go('s3')">Use demo selfie instead</button>
+</section>
+
+<section class="screen" id="s3">
+ <div class="spin"></div>
+ <h2 class="center">Looking for you</h2>
+ <div class="status" id="mstat">Scanning 1,248 photos…</div>
+ <div class="bar"><i id="mbar"></i></div>
+</section>
+
+<section class="screen" id="s4">
+ <div class="top"><h2>47 photos of you</h2></div>
+ <p class="lead" style="margin:0 0 4px">Watermarked previews. Tap photos to pick, or unlock them all.</p>
+ <div class="grid" id="grid"></div>
+ <button class="link" style="align-self:center" onclick="toast('Thanks. We will refine your matches.')">Some aren't me</button>
+ <div class="sticky">
+  <button class="btn" id="payBtn" onclick="openPay()">Unlock all 47 · ₦3,000</button>
+ </div>
+</section>
+
+<section class="screen" id="s5"></section>
+
+<section class="screen" id="s6">
+ <div class="tick">✓</div>
+ <h2 class="center">Your photos are unlocked</h2>
+ <p class="lead center" id="paidSub">47 full-resolution photos</p>
+ <div class="grid unlocked" id="grid2"></div>
+ <div class="sticky">
+  <button class="btn" onclick="toast('Download started (simulated)')">Download all (ZIP)</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="toast('Opening WhatsApp… (simulated)')">Send to my WhatsApp</button>
+  <div style="height:4px"></div>
+  <button class="link" style="width:100%" onclick="delSelfie(this)">Delete my selfie now</button>
+ </div>
+</section>
+
+<div class="sheet" id="sheet"><div class="in">
+ <h2 style="font-size:20px">Pay to unlock</h2>
+ <div style="margin:10px 0">
+  <div class="row"><span id="items">All 47 photos</span><b id="sub">₦3,000</b></div>
+  <div class="row"><span>Processing fee</span><b id="fee">₦50</b></div>
+  <div class="row tot"><span style="color:var(--ink)">Total</span><b id="tot">₦3,050</b></div>
+ </div>
+ <div class="opt sel" onclick="pick(this)"><span class="r"></span><div>Card<small>Visa, Mastercard, Verve</small></div></div>
+ <div class="opt" onclick="pick(this)"><span class="r"></span><div>Bank transfer<small>Pay from any banking app</small></div></div>
+ <div class="opt" onclick="pick(this)"><span class="r"></span><div>USSD<small>No internet banking needed</small></div></div>
+ <button class="btn" style="margin-top:8px" id="confirmPay" onclick="pay()">Pay ₦3,050</button>
+ <button class="link" style="width:100%" onclick="closePay()">Cancel</button>
+</div></div>
+<div class="toast" id="toast"></div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const order=['s1','s2','s3','s4','s5','s6'];
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+  const i=Math.min(order.indexOf(id),5);
+  document.querySelectorAll('#steps li').forEach((l,k)=>l.classList.toggle('on',k===i));
+  if(id==='s2')startCam();
+  if(id==='s3')match();
+  if(id==='s4')buildGrid('grid',false);
+  if(id==='s1'){$('consent').checked=false;$('startBtn').disabled=true;selected.clear();updatePay();stopCam()}
+}
+document.querySelectorAll('#steps li')[0].classList.add('on');
+$('consent').onchange=e=>$('startBtn').disabled=!e.target.checked;
+
+/* procedural "photos" */
+const pal=[['#f2c6a0','#7a3e2b'],['#c9d9c0','#34553f'],['#f0e0a8','#8a6a1f'],['#d7c3e6','#4a3563'],['#a9c8de','#27506b'],['#f2b5b5','#8a2f3a'],['#e8d4b8','#5c4528'],['#b8e0d0','#1f5c4d']];
+function photo(n){
+  const [a,b]=pal[n%pal.length];const x=30+(n*13)%40, h=20+(n*7)%14;
+  return `<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+  <rect width="100" height="125" fill="url(#g${n})"/>
+  <circle cx="${x}" cy="48" r="${h/2.6}" fill="#3a2a22" opacity=".85"/><path d="M${x-17} 125 q0-52 17-52 q17 0 17 52z" fill="#3a2a22" opacity=".85"/>
+  ${n%3?`<circle cx="${100-x+8}" cy="54" r="${h/3}" fill="#2a1d17" opacity=".7"/><path d="M${100-x-6} 125 q0-42 14-42 q14 0 14 42z" fill="#2a1d17" opacity=".7"/>`:''}
+  <circle cx="${15+(n*17)%70}" cy="${12+(n*5)%16}" r="3" fill="#fff" opacity=".5"/></svg>`;
+}
+$('hero').innerHTML=photo(0).replace('viewBox="0 0 100 125"','viewBox="0 20 100 70"');
+const N=47;const selected=new Set();let unlocked=false;
+function buildGrid(id,full){
+  const shown=full?N:12;let h='';
+  for(let i=0;i<shown;i++)h+=`<div class="ph-t ${selected.has(i)?'sel':''}" data-i="${i}">${photo(i+1)}${full?'':'<div class="wm">LUMEN · PREVIEW</div><div class="ck">✓</div>'}</div>`;
+  if(!full&&N>shown)h+=`<div class="ph-t" style="display:flex;align-items:center;justify-content:center;aspect-ratio:auto;grid-column:span 2;padding:14px;color:var(--mute);font-size:13px;cursor:default;background:#efe8dc">+ ${N-shown} more in your gallery</div>`;
+  $(id).innerHTML=h;
+  if(!full)$(id).querySelectorAll('.ph-t[data-i]').forEach(t=>t.onclick=()=>{const i=+t.dataset.i;selected.has(i)?selected.delete(i):selected.add(i);t.classList.toggle('sel');updatePay()});
+}
+function updatePay(){const n=selected.size;$('payBtn').textContent=n?`Unlock ${n} photo${n>1?'s':''} · ₦${Math.min(n*500,3000).toLocaleString()}`:'Unlock all 47 · ₦3,000'}
+function price(){const n=selected.size;return n?Math.min(n*500,3000):3000}
+function openPay(){const n=selected.size;const p=price();$('items').textContent=n?`${n} selected photo${n>1?'s':''}`:'All 47 photos';$('sub').textContent='₦'+p.toLocaleString();$('fee').textContent='₦50';$('tot').textContent='₦'+(p+50).toLocaleString();$('confirmPay').textContent='Pay ₦'+(p+50).toLocaleString();$('sheet').classList.add('on')}
+function closePay(){$('sheet').classList.remove('on')}
+function pick(el){document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel')}
+function pay(){const b=$('confirmPay');b.disabled=true;b.textContent='Processing…';setTimeout(()=>{b.disabled=false;closePay();const n=selected.size||N;$('paidSub').textContent=`${n} full-resolution photo${n>1?'s':''}`;buildGrid('grid2',true);if(selected.size){const keep=[...selected];$('grid2').innerHTML=keep.map(i=>`<div class="ph-t">${photo(i+1)}</div>`).join('')}go('s6')},1200)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
+function delSelfie(b){b.textContent='Selfie deleted ✓';b.disabled=true;toast('Your selfie and face data were deleted.')}
+
+/* camera */
+let stream=null;
+async function startCam(){
+  $('camErr').style.display='none';$('camPh').innerHTML='<svg width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#6f675d"/><path d="M18 92q0-34 32-34t32 34z" fill="#6f675d"/></svg>';
+  const old=$('cam').querySelector('video');if(old)old.remove();
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;$('cam').prepend(v);$('camPh').style.display='none'}
+  catch(e){$('camPh').style.display='flex';$('camErr').style.display='block'}
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function snap(){stopCam();go('s3')}
+
+/* matching */
+let mt;
+function match(){
+  const steps=[[20,'Scanning 1,248 photos…'],[55,'Comparing faces…'],[85,'Found 47 matches'],[100,'Preparing your gallery']];
+  $('mbar').style.width='0';let i=0;clearInterval(mt);
+  mt=setInterval(()=>{if(i>=steps.length){clearInterval(mt);go('s4');return}$('mbar').style.width=steps[i][0]+'%';$('mstat').textContent=steps[i][1];i++},700);
+}
+</script></body></html>

@@ -1,0 +1,523 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PHOTOGRAPHER
+  ADMIN
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  PAYOUT_CHANGE_OTP
+}
+
+enum EventAccessMode {
+  PUBLIC
+  PIN
+  APPROVAL
+}
+
+enum SponsoredMode {
+  NONE
+  FREE_HIGHLIGHTS
+  FULL_SPONSORED
+}
+
+enum EventStatus {
+  DRAFT
+  PROCESSING
+  LIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum PhotoStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum GuestSessionStatus {
+  ACTIVE
+  PENDING_APPROVAL
+  APPROVED
+  DENIED
+  DELETED
+  EXPIRED
+}
+
+enum MatchState {
+  SUGGESTED
+  CONFIRMED
+  REJECTED
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  DISPUTED
+}
+
+enum PayerType {
+  SELF
+  THIRD_PARTY
+  HOST_SPONSORED
+}
+
+enum EntitlementSource {
+  PURCHASE
+  SPONSORED
+  HIGHLIGHT_FREE
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
+enum IssueType {
+  FIND_ME
+  ACCESS_APPROVAL
+  WRONG_MATCH
+  PRIVACY
+  PAYMENT
+  OTHER
+}
+
+enum IssueStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model Plan {
+  id              String   @id @default(uuid())
+  code            String   @unique
+  name            String
+  maxEvents       Int
+  maxStorageBytes BigInt
+  monthlyPriceInt Int      @default(0) // smallest currency unit (kobo for NGN)
+  currency        String   @default("NGN")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users User[]
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  emailVerifiedAt     DateTime?
+  totpSecretEncrypted String?
+  totpEnabled         Boolean   @default(false)
+  role                UserRole  @default(PHOTOGRAPHER)
+  planId              String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  plan             Plan                  @relation(fields: [planId], references: [id])
+  studioProfile    StudioProfile?
+  sessions         PhotographerSession[]
+  authTokens       AuthToken[]
+  events           Event[]
+  payouts          Payout[]
+  decidedApprovals ApprovalRequest[]     @relation("ApprovalDecider")
+  resolvedIssues   ReportedIssue[]       @relation("IssueResolver")
+
+  @@index([planId])
+}
+
+model PhotographerSession {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  userAgent String?
+  ipHash    String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id        String        @id @default(uuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+model StudioProfile {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  displayName            String
+  slug                   String   @unique
+  logoKey                String?
+  bio                    String?
+  payoutDetailsEncrypted String?
+  payoutBankName         String?
+  payoutAccountMasked    String?
+  payoutAccountName      String?
+  payoutVerified         Boolean  @default(false)
+  publicProfileEnabled   Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id                           String          @id @default(uuid())
+  ownerId                      String
+  title                        String
+  date                         DateTime
+  slug                         String          @unique // unguessable >= 21-char nanoid
+  accessMode                   EventAccessMode @default(PUBLIC)
+  pinHash                      String?
+  faceSearchEnabled            Boolean         @default(false)
+  faceTermsAcceptedAt          DateTime?
+  childrenSearchable           Boolean         @default(false)
+  allowGallerySelfie           Boolean         @default(false)
+  galleryOpensAt               DateTime        @default(now())
+  galleryExpiresAt             DateTime
+  currency                     String          @default("NGN")
+  pricePerPhoto                Int             @default(50000) // kobo (NGN 500)
+  galleryCap                   Int             @default(300000) // kobo (NGN 3,000)
+  platformFeePct               Int             @default(10)
+  processingFee                Int             @default(5000) // kobo (NGN 50)
+  sponsoredMode                SponsoredMode   @default(NONE)
+  sponsoredDownloadCapPerGuest Int?
+  status                       EventStatus     @default(DRAFT)
+  faceCollectionId             String?         @unique
+  faceDataPurgedAt             DateTime?
+  createdAt                    DateTime        @default(now())
+  updatedAt                    DateTime        @updatedAt
+
+  owner            User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  photos           Photo[]
+  faceRecords      FaceRecord[]
+  guestSessions    GuestSession[]
+  consentRecords   ConsentRecord[]
+  purchases        Purchase[]
+  entitlements     Entitlement[]
+  optOuts          OptOut[]
+  approvalRequests ApprovalRequest[]
+  reportedIssues   ReportedIssue[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([galleryExpiresAt])
+}
+
+model Photo {
+  id               String      @id @default(uuid())
+  eventId          String
+  originalKey      String
+  previewKey       String
+  thumbKey         String
+  originalFilename String?
+  width            Int
+  height           Int
+  byteSize         Int         @default(0)
+  takenAt          DateTime?
+  faceCount        Int         @default(0)
+  facesIndexed     Boolean     @default(false)
+  isHighlight      Boolean     @default(false)
+  isHidden         Boolean     @default(false)
+  status           PhotoStatus @default(PENDING)
+  checksum         String
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  faceRecords    FaceRecord[]
+  matchResults   MatchResult[]
+  purchaseItems  PurchaseItem[]
+  entitlements   Entitlement[]
+  reportedIssues ReportedIssue[]
+
+  @@unique([eventId, checksum])
+  @@index([eventId, status, isHidden])
+}
+
+model FaceRecord {
+  id               String   @id @default(uuid())
+  photoId          String
+  eventId          String
+  providerFaceId   String
+  boundingBox      Json
+  isChildSuspected Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  photo Photo @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, providerFaceId])
+  @@index([photoId])
+  @@index([eventId])
+}
+
+model GuestSession {
+  id               String             @id @default(uuid())
+  eventId          String
+  sessionTokenHash String             @unique
+  phoneHash        String?
+  status           GuestSessionStatus @default(ACTIVE)
+  createdAt        DateTime           @default(now())
+  expiresAt        DateTime
+  lastSearchedAt   DateTime?
+  selfieDeletedAt  DateTime?
+  deletedAt        DateTime?
+
+  event           Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  consentRecords  ConsentRecord[]
+  matchResults    MatchResult[]
+  purchases       Purchase[]
+  entitlements    Entitlement[]
+  approvalRequest ApprovalRequest?
+  reportedIssues  ReportedIssue[]
+
+  @@index([eventId])
+  @@index([expiresAt])
+}
+
+model ConsentRecord {
+  id                String   @id @default(uuid())
+  eventId           String
+  guestSessionId    String?
+  policyVersion     String
+  purpose           String
+  isGuardianConsent Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guestSession GuestSession? @relation(fields: [guestSessionId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([guestSessionId])
+}
+
+model MatchResult {
+  id             String     @id @default(uuid())
+  guestSessionId String
+  photoId        String
+  similarity     Float
+  state          MatchState @default(SUGGESTED)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  guestSession GuestSession @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+  photo        Photo        @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@unique([guestSessionId, photoId])
+  @@index([guestSessionId, state])
+  @@index([photoId])
+}
+
+model Purchase {
+  id                String         @id @default(uuid())
+  eventId           String
+  guestSessionId    String
+  reference         String         @unique
+  providerRef       String?
+  amountInt         Int // photo subtotal after cap (kobo)
+  currency          String         @default("NGN")
+  feeInt            Int // processing fee passed to guest (kobo)
+  platformFeeInt    Int // platform fee deducted from photographer (kobo)
+  netInt            Int // amountInt - platformFeeInt (kobo)
+  totalChargedInt   Int // amountInt + feeInt (kobo)
+  status            PurchaseStatus @default(PENDING)
+  payerType         PayerType      @default(SELF)
+  payerLabel        String?
+  recoveryPhoneHash String?
+  payLaterExpiresAt DateTime?
+  createdAt         DateTime       @default(now())
+  paidAt            DateTime?
+  refundedAt        DateTime?
+  updatedAt         DateTime       @updatedAt
+
+  event        Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guestSession GuestSession   @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+  items        PurchaseItem[]
+  entitlements Entitlement[]
+
+  @@index([eventId, status])
+  @@index([guestSessionId])
+  @@index([status, createdAt])
+}
+
+model PurchaseItem {
+  id             String   @id @default(uuid())
+  purchaseId     String
+  photoId        String?
+  isWholeGallery Boolean  @default(false)
+  unitPriceInt   Int // kobo
+  createdAt      DateTime @default(now())
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  photo    Photo?   @relation(fields: [photoId], references: [id], onDelete: SetNull)
+
+  @@index([purchaseId])
+  @@index([photoId])
+}
+
+model Entitlement {
+  id                   String            @id @default(uuid())
+  eventId              String
+  guestSessionId       String?
+  recoveryIdentityHash String?
+  photoId              String
+  purchaseId           String?
+  source               EntitlementSource
+  revokedAt            DateTime?
+  expiresAt            DateTime?
+  createdAt            DateTime          @default(now())
+
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guestSession   GuestSession?   @relation(fields: [guestSessionId], references: [id], onDelete: SetNull)
+  photo          Photo           @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  purchase       Purchase?       @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+  downloadGrants DownloadGrant[]
+
+  @@index([eventId, guestSessionId])
+  @@index([recoveryIdentityHash])
+  @@index([photoId])
+  @@index([purchaseId])
+}
+
+model DownloadGrant {
+  id            String   @id @default(uuid())
+  entitlementId String
+  tokenHash     String   @unique
+  expiresAt     DateTime
+  usedCount     Int      @default(0)
+  maxUses       Int      @default(5)
+  createdAt     DateTime @default(now())
+
+  entitlement Entitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+
+  @@index([entitlementId])
+  @@index([expiresAt])
+}
+
+model Payout {
+  id             String       @id @default(uuid())
+  ownerId        String
+  periodStart    DateTime
+  periodEnd      DateTime
+  grossInt       Int // kobo
+  platformFeeInt Int // kobo
+  netInt         Int // kobo
+  currency       String       @default("NGN")
+  status         PayoutStatus @default(PENDING)
+  reference      String       @unique
+  createdAt      DateTime     @default(now())
+  paidAt         DateTime?
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, status])
+}
+
+model OptOut {
+  id               String   @id @default(uuid())
+  eventId          String
+  suppressionEntry String
+  policyVersion    String
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, suppressionEntry])
+  @@index([eventId])
+  @@index([expiresAt])
+}
+
+model ApprovalRequest {
+  id             String         @id @default(uuid())
+  eventId        String
+  guestSessionId String         @unique
+  guestLabel     String
+  note           String?
+  status         ApprovalStatus @default(PENDING)
+  decidedById    String?
+  decidedAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guestSession GuestSession @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+  decidedBy    User?        @relation("ApprovalDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actor     String // opaque actor identifier (never email/phone/name)
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json? // non-PII structured metadata only
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([action, createdAt])
+}
+
+model ReportedIssue {
+  id             String      @id @default(uuid())
+  eventId        String
+  guestSessionId String?
+  photoId        String?
+  type           IssueType
+  guestLabel     String
+  message        String
+  status         IssueStatus @default(OPEN)
+  resolution     String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guestSession GuestSession? @relation(fields: [guestSessionId], references: [id], onDelete: SetNull)
+  photo        Photo?        @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  resolvedBy   User?         @relation("IssueResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status])
+  @@index([type, status, createdAt])
+}
