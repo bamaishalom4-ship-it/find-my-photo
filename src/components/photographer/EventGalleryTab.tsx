@@ -288,6 +288,7 @@ export function EventGalleryTab({
                     src={photo.thumbUrl}
                     alt={photo.originalFilename ?? "Event photo"}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </button>
@@ -358,6 +359,9 @@ export function EventGalleryTab({
       {/* Photo Detail Modal */}
       {activePhoto && !confirmDeletePhoto && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activePhoto.originalFilename ?? "Photo details"}
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/55 p-4"
           onClick={() => setActivePhoto(null)}
         >

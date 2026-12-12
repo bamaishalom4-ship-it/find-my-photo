@@ -155,15 +155,30 @@ export async function POST(
     }
 
     // In-memory search ONLY — selfie bytes are NEVER stored to disk or DB.
-    // Note: if mock provider was reset between server restarts while seeded FaceRecords exist in DB,
-    // fall back deterministically using DB FaceRecords in mock mode only so local demos always work.
     const suppressedFaceIds = event.optOuts.map((o) => o.suppressionEntry);
-    const searchResult = await faceProvider.searchBySelfie({
-      collectionId,
-      selfieBuffer,
-      suppressedFaceIds,
-      allowChildren: event.childrenSearchable,
-    });
+    let searchResult: Awaited<ReturnType<typeof faceProvider.searchBySelfie>>;
+    try {
+      searchResult = await faceProvider.searchBySelfie({
+        collectionId,
+        selfieBuffer,
+        suppressedFaceIds,
+        allowChildren: event.childrenSearchable,
+      });
+    } catch (providerErr) {
+      if (providerErr instanceof AppError) {
+        throw providerErr;
+      }
+      logger.error("face_provider_search_failed", {
+        eventId: event.id,
+        provider: faceProvider.name,
+        errorName: providerErr instanceof Error ? providerErr.name : "UnknownError",
+      });
+      throw new AppError(
+        503,
+        "PROVIDER_UNAVAILABLE",
+        "Photo matching is temporarily busy. Please tap Try again — your session is saved."
+      );
+    }
 
     if (searchResult.detectedSelfieFaceCount > 1) {
       return NextResponse.json(
@@ -241,25 +256,56 @@ export async function POST(
       }
     }
 
-    // Upsert MatchResults without resurrecting previously REJECTED ("Not me") matches
-    for (const [photoId, similarity] of bestSimilarityByPhoto.entries()) {
-      await prisma.matchResult.upsert({
+    // Bulk-upsert MatchResults in 2 queries without resurrecting previously REJECTED ("Not me") matches.
+    const matchedPhotoIds = Array.from(bestSimilarityByPhoto.keys());
+    if (matchedPhotoIds.length > 0) {
+      const existingMatches = await prisma.matchResult.findMany({
         where: {
-          guestSessionId_photoId: {
+          guestSessionId: guestSession.id,
+          photoId: { in: matchedPhotoIds },
+        },
+        select: { id: true, photoId: true, state: true, similarity: true },
+      });
+      const existingByPhoto = new Map(existingMatches.map((m) => [m.photoId, m]));
+
+      const toInsert: Array<{
+        guestSessionId: string;
+        photoId: string;
+        similarity: number;
+        state: "SUGGESTED";
+      }> = [];
+      const toUpdate: Array<{ id: string; similarity: number }> = [];
+
+      for (const [photoId, similarity] of bestSimilarityByPhoto.entries()) {
+        const existing = existingByPhoto.get(photoId);
+        if (!existing) {
+          toInsert.push({
             guestSessionId: guestSession.id,
             photoId,
-          },
-        },
-        create: {
-          guestSessionId: guestSession.id,
-          photoId,
-          similarity,
-          state: "SUGGESTED",
-        },
-        update: {
-          similarity,
-        },
-      });
+            similarity,
+            state: "SUGGESTED",
+          });
+        } else if (existing.state !== "REJECTED" && existing.similarity !== similarity) {
+          toUpdate.push({ id: existing.id, similarity });
+        }
+      }
+
+      if (toInsert.length > 0) {
+        await prisma.matchResult.createMany({
+          data: toInsert,
+          skipDuplicates: true,
+        });
+      }
+      if (toUpdate.length > 0) {
+        await prisma.$transaction(
+          toUpdate.map((u) =>
+            prisma.matchResult.update({
+              where: { id: u.id },
+              data: { similarity: u.similarity },
+            })
+          )
+        );
+      }
     }
 
     await prisma.guestSession.update({

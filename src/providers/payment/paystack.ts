@@ -9,6 +9,7 @@ import type {
 } from "./types";
 
 const PAYSTACK_BASE_URL = "https://api.paystack.co";
+const PAYSTACK_TIMEOUT_MS = 12_000;
 
 /**
  * Paystack PaymentProvider (NGN card, bank transfer, USSD).
@@ -34,6 +35,7 @@ export class PaystackProvider implements PaymentProvider {
 
     const res = await fetch(`${PAYSTACK_BASE_URL}/transaction/initialize`, {
       method: "POST",
+      signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${this.getSecretKey()}`,
         "Content-Type": "application/json",
@@ -71,6 +73,7 @@ export class PaystackProvider implements PaymentProvider {
       `${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`,
       {
         method: "GET",
+        signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
         headers: {
           Authorization: `Bearer ${this.getSecretKey()}`,
         },
@@ -135,6 +138,7 @@ export class PaystackProvider implements PaymentProvider {
   ): Promise<RefundPaymentResult> {
     const res = await fetch(`${PAYSTACK_BASE_URL}/refund`, {
       method: "POST",
+      signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${this.getSecretKey()}`,
         "Content-Type": "application/json",

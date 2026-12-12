@@ -48,6 +48,7 @@ export async function GET(
       },
       select: {
         id: true,
+        checksum: true,
         previewKey: true,
         thumbKey: true,
         isHighlight: true,
@@ -101,6 +102,21 @@ export async function GET(
       }
     }
 
+    const etag = `"${photo.checksum}-${variant}"`;
+    const cacheHeaders = {
+      ETag: etag,
+      "Cache-Control": "private, max-age=3600, stale-while-revalidate=600",
+      Vary: "Cookie",
+      "X-Robots-Tag": "noindex, nofollow",
+    };
+
+    if (request.headers.get("if-none-match") === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: cacheHeaders,
+      });
+    }
+
     const key = variant === "preview" ? photo.previewKey : photo.thumbKey;
     const bytes = await getStorageProvider().getObject(key);
     if (!bytes) {
@@ -111,8 +127,8 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "private, max-age=300",
-        "X-Robots-Tag": "noindex, nofollow",
+        "Content-Length": String(bytes.byteLength),
+        ...cacheHeaders,
       },
     });
   } catch (error) {

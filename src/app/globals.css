@@ -23,6 +23,22 @@
   h3 {
     @apply font-serif font-semibold tracking-tight text-ink;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer components {
@@ -31,6 +47,9 @@
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center rounded-xl border border-line bg-transparent px-5 py-3 text-sm font-semibold text-ink transition hover:bg-[#efe8dc] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center rounded-xl bg-danger px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .surface-card {
     @apply rounded-2xl border border-line bg-card p-6;

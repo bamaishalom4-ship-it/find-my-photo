@@ -16,6 +16,7 @@
     "db:local": "node scripts/db-local.mjs",
     "test": "node scripts/test-runner.mjs",
     "test:unit": "vitest run tests/unit",
+    "verify:providers": "node scripts/verify-providers.mjs",
     "audit:deps": "npm audit --audit-level=high"
   },
   "dependencies": {

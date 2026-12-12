@@ -206,25 +206,44 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
 
   const loadResults = useCallback(
     async (targetTab: "matches" | "highlights", targetPage: number, append = false) => {
-      const res = await fetch(
-        `/api/guest/events/${event.slug}/results?tab=${targetTab}&page=${targetPage}&limit=24`
-      );
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        page: number;
-        totalPages: number;
-        matchTotal: number;
-        highlightTotal: number;
-        photos: GuestPhoto[];
-      };
-      setMatchTotal(data.matchTotal);
-      setHighlightTotal(data.highlightTotal);
-      setPage(data.page);
-      setTotalPages(data.totalPages);
-      setPhotos((prev) => (append ? [...prev, ...data.photos] : data.photos));
+      try {
+        const res = await fetch(
+          `/api/guest/events/${event.slug}/results?tab=${targetTab}&page=${targetPage}&limit=24`
+        );
+        if (!res.ok) {
+          showToast("Connection is slow. Tap again to load photos.");
+          return;
+        }
+        const data = (await res.json()) as {
+          page: number;
+          totalPages: number;
+          matchTotal: number;
+          highlightTotal: number;
+          photos: GuestPhoto[];
+        };
+        setMatchTotal(data.matchTotal);
+        setHighlightTotal(data.highlightTotal);
+        setPage(data.page);
+        setTotalPages(data.totalPages);
+        setPhotos((prev) => (append ? [...prev, ...data.photos] : data.photos));
+      } catch {
+        showToast("Connection dropped. Tap again to retry loading photos.");
+      }
     },
-    [event.slug]
+    [event.slug, showToast]
   );
+
+  // Close open overlays on Escape key for keyboard accessibility
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (viewerPhoto) setViewerPhoto(null);
+      else if (showFallbackModal) setShowFallbackModal(null);
+      else if (showDeleteConfirm) setShowDeleteConfirm(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [viewerPhoto, showFallbackModal, showDeleteConfirm]);
 
   // Entry gate handlers
   async function handlePinSubmit(e: FormEvent) {
@@ -642,7 +661,7 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
         : `Gallery closed on ${new Date(event.galleryExpiresAtIso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
 
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
+      <main id="main-content" className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
         <div className="surface-card space-y-4 p-6">
           <div className="text-xs font-semibold uppercase tracking-[0.08em] text-gold">
             Photos by {event.studioName}
@@ -691,7 +710,7 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col px-5 pb-10 pt-7">
+    <main id="main-content" className="mx-auto flex min-h-screen max-w-lg flex-col px-5 pb-10 pt-7">
       {/* Top studio eyebrow & language selector */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-[0.08em] text-gold">
@@ -1169,6 +1188,10 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
                     >
                       <button
                         type="button"
+                        aria-pressed={isSel}
+                        aria-label={
+                          isSel ? "Deselect event photo" : "Select event photo"
+                        }
                         onClick={() => {
                           if (rejectMode) {
                             setRejectIds((prev) => {
@@ -1193,6 +1216,7 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
                           src={photo.thumbUrl}
                           alt="Watermarked event photo preview"
                           loading="lazy"
+                          decoding="async"
                           draggable={false}
                           className="h-full w-full object-cover"
                         />
@@ -1335,6 +1359,7 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
                   src={p.thumbUrl}
                   alt="Unlocked photo"
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
                 <button

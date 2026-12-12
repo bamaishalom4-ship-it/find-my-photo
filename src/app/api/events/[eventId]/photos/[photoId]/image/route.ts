@@ -29,11 +29,25 @@ export async function GET(
 
     const photo = await prisma.photo.findFirst({
       where: { id: photoId, eventId: event.id, status: "READY" },
-      select: { previewKey: true, thumbKey: true },
+      select: { checksum: true, previewKey: true, thumbKey: true },
     });
 
     if (!photo) {
       throw new AppError(404, "PHOTO_NOT_FOUND", "Photo not found.");
+    }
+
+    const etag = `"${photo.checksum}-${variant}"`;
+    const cacheHeaders = {
+      ETag: etag,
+      "Cache-Control": "private, max-age=3600, stale-while-revalidate=600",
+      Vary: "Cookie",
+    };
+
+    if (request.headers.get("if-none-match") === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: cacheHeaders,
+      });
     }
 
     const key = variant === "preview" ? photo.previewKey : photo.thumbKey;
@@ -46,7 +60,8 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "private, max-age=300",
+        "Content-Length": String(bytes.byteLength),
+        ...cacheHeaders,
       },
     });
   } catch (error) {

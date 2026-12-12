@@ -87,6 +87,7 @@ export function PhotographerShell({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={item.active ? "page" : undefined}
               className={`flex items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-sm transition ${
                 item.active
                   ? "bg-accent font-medium text-white"
@@ -125,7 +126,7 @@ export function PhotographerShell({
         </div>
       </nav>
 
-      <main className="w-full max-w-[1100px] px-4 py-5 pb-16 md:px-8 md:py-7">
+      <main id="main-content" className="w-full max-w-[1100px] px-4 py-5 pb-16 md:px-8 md:py-7">
         {!emailVerified && (
           <div className="mb-5 rounded-xl bg-warn px-4 py-3 text-xs font-medium text-[#5d4710]">
             {t("auth.unverifiedBanner")}
