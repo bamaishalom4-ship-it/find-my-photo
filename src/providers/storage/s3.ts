@@ -20,12 +20,13 @@ export class S3StorageProvider implements StorageProvider {
 
   private getClient(): { client: S3Client; bucket: string } {
     const env = getEnv();
-    if (!env.S3_BUCKET) {
-      throw new Error("S3_BUCKET is not configured.");
+    const bucket = env.S3_BUCKET || env.S3_BUCKET_NAME;
+    if (!bucket) {
+      throw new Error("S3_BUCKET (or S3_BUCKET_NAME) is not configured.");
     }
     if (!this.client) {
       this.client = new S3Client({
-        region: env.S3_REGION || "auto",
+        region: env.AWS_REGION || env.S3_REGION || "auto",
         endpoint: env.S3_ENDPOINT || undefined,
         forcePathStyle: Boolean(env.S3_ENDPOINT),
         credentials:
@@ -37,7 +38,7 @@ export class S3StorageProvider implements StorageProvider {
             : undefined,
       });
     }
-    return { client: this.client, bucket: env.S3_BUCKET };
+    return { client: this.client, bucket };
   }
 
   async putObject(input: PutObjectInput): Promise<void> {

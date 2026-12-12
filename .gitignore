@@ -6,6 +6,7 @@
 # next.js
 /.next/
 /out/
+/.vercel/
 
 # production
 /build
@@ -33,3 +34,5 @@ next-env.d.ts
 
 # coverage
 /coverage
+
+.vercel

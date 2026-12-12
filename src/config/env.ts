@@ -62,7 +62,9 @@ const envSchema = z
       .max(600, "SIGNED_URL_TTL_SECONDS must not exceed 600 seconds (10 minutes)")
       .default(600),
     S3_BUCKET: z.string().optional().default(""),
+    S3_BUCKET_NAME: z.string().optional().default(""),
     S3_REGION: z.string().optional().default("auto"),
+    AWS_REGION: z.string().optional().default(""),
     S3_ENDPOINT: z.string().optional().default(""),
     S3_ACCESS_KEY_ID: z.string().optional().default(""),
     S3_SECRET_ACCESS_KEY: z.string().optional().default(""),
@@ -110,11 +112,11 @@ const envSchema = z
       });
     }
 
-    if (data.STORAGE_PROVIDER === "s3" && !data.S3_BUCKET) {
+    if (data.STORAGE_PROVIDER === "s3" && !data.S3_BUCKET && !data.S3_BUCKET_NAME) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["S3_BUCKET"],
-        message: "S3_BUCKET is required when STORAGE_PROVIDER=s3.",
+        message: "S3_BUCKET (or S3_BUCKET_NAME) is required when STORAGE_PROVIDER=s3.",
       });
     }
 

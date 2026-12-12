@@ -46,6 +46,15 @@ enum PhotoStatus {
   DELETED
 }
 
+enum UploadSessionStatus {
+  UPLOADING
+  PROCESSING
+  COMPLETED
+  DUPLICATE
+  FAILED
+  EXPIRED
+}
+
 enum GuestSessionStatus {
   ACTIVE
   PENDING_APPROVAL
@@ -206,6 +215,7 @@ model Event {
   slug                         String          @unique // unguessable >= 21-char nanoid
   accessMode                   EventAccessMode @default(PUBLIC)
   pinHash                      String?
+  pinEncrypted                 String?
   faceSearchEnabled            Boolean         @default(false)
   faceTermsAcceptedAt          DateTime?
   childrenSearchable           Boolean         @default(false)
@@ -227,6 +237,7 @@ model Event {
 
   owner            User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   photos           Photo[]
+  uploadSessions   UploadSession[]
   faceRecords      FaceRecord[]
   guestSessions    GuestSession[]
   consentRecords   ConsentRecord[]
@@ -270,6 +281,30 @@ model Photo {
 
   @@unique([eventId, checksum])
   @@index([eventId, status, isHidden])
+}
+
+model UploadSession {
+  id             String              @id @default(uuid())
+  eventId        String
+  ownerId        String
+  filename       String
+  byteSize       Int
+  checksum       String
+  chunkSize      Int
+  totalChunks    Int
+  receivedChunks Int[]               @default([])
+  status         UploadSessionStatus @default(UPLOADING)
+  photoId        String?
+  errorMessage   String?
+  expiresAt      DateTime
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, status])
+  @@index([eventId, checksum])
+  @@index([expiresAt])
 }
 
 model FaceRecord {
