@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { processUploadedPhoto } from "./image";
 import { logger, reportError } from "./logger";
+import { reconcilePendingPurchases } from "./payments";
 import { getFaceProvider, getJobQueue, getStorageProvider } from "@/providers";
 
 let registeredQueueRef: unknown = null;
@@ -204,6 +205,11 @@ export function ensureJobHandlersRegistered(): void {
     } catch (err) {
       reportError(err, { job: "photo.index_faces", eventId, photoId });
     }
+  });
+
+  queue.registerHandler("payment.reconcile", async ({ olderThanMinutes }) => {
+    const summary = await reconcilePendingPurchases(olderThanMinutes);
+    logger.info("payment_reconciliation_finished", summary);
   });
 
   registeredQueueRef = queue;

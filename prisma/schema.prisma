@@ -246,6 +246,7 @@ model Event {
   optOuts          OptOut[]
   approvalRequests ApprovalRequest[]
   reportedIssues   ReportedIssue[]
+  recoveryOtps     RecoveryOtp[]
 
   @@index([ownerId])
   @@index([status])
@@ -397,6 +398,7 @@ model Purchase {
   payerType         PayerType      @default(SELF)
   payerLabel        String?
   recoveryPhoneHash String?
+  shareToken        String?        @unique
   payLaterExpiresAt DateTime?
   createdAt         DateTime       @default(now())
   paidAt            DateTime?
@@ -555,4 +557,20 @@ model ReportedIssue {
 
   @@index([eventId, status])
   @@index([type, status, createdAt])
+}
+
+model RecoveryOtp {
+  id        String    @id @default(uuid())
+  eventId   String
+  phoneHash String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, phoneHash])
+  @@index([expiresAt])
 }

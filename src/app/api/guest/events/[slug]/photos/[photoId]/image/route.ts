@@ -64,19 +64,39 @@ export async function GET(
         event.sponsoredMode === "FULL_SPONSORED");
 
     if (!isPublicHighlight) {
-      const match = await prisma.matchResult.findFirst({
-        where: {
-          guestSessionId: guestSession.id,
-          photoId: photo.id,
-          state: { not: "REJECTED" },
-        },
-        select: { id: true },
+      const fullGuest = await prisma.guestSession.findUnique({
+        where: { id: guestSession.id },
+        select: { phoneHash: true },
       });
-      if (!match) {
+      const [match, entitlement] = await Promise.all([
+        prisma.matchResult.findFirst({
+          where: {
+            guestSessionId: guestSession.id,
+            photoId: photo.id,
+            state: { not: "REJECTED" },
+          },
+          select: { id: true },
+        }),
+        prisma.entitlement.findFirst({
+          where: {
+            eventId: event.id,
+            photoId: photo.id,
+            revokedAt: null,
+            OR: [
+              { guestSessionId: guestSession.id },
+              ...(fullGuest?.phoneHash
+                ? [{ recoveryIdentityHash: fullGuest.phoneHash }]
+                : []),
+            ],
+          },
+          select: { id: true },
+        }),
+      ]);
+      if (!match && !entitlement) {
         throw new AppError(
           403,
           "PHOTO_NOT_IN_RESULTS",
-          "You can only view previews of your own matched photos."
+          "You can only view previews of your own matched or unlocked photos."
         );
       }
     }

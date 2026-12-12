@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { GuestCheckoutSheet } from "@/components/guest/GuestCheckoutSheet";
+import { GuestRecoveryModal } from "@/components/guest/GuestRecoveryModal";
 import { getCsrfHeaders } from "@/lib/client-csrf";
 import { formatMinorCurrency } from "@/lib/money";
 import { calculatePurchaseQuote } from "@/lib/pricing";
@@ -59,6 +61,7 @@ type Screen =
   | "selfie"
   | "matching"
   | "results"
+  | "unlocked"
   | "deleted";
 
 export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
@@ -120,7 +123,12 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
   const [fallbackName, setFallbackName] = useState("");
   const [fallbackMessage, setFallbackMessage] = useState("");
   const [showCheckoutSheet, setShowCheckoutSheet] = useState(false);
+  const [showRecoveryModal, setShowRecoveryModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [unlockedPhotos, setUnlockedPhotos] = useState<
+    Array<{ id: string; thumbUrl: string; previewUrl: string }>
+  >([]);
+  const [zipWhatsAppUrl, setZipWhatsAppUrl] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -512,6 +520,87 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
       setBusy(false);
     }
   }
+
+  const handleDownloadSingle = async (photoId: string) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/guest/events/${event.slug}/downloads/grant`, {
+        method: "POST",
+        headers: getCsrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ photoId }),
+      });
+      const data = (await res.json()) as {
+        downloadUrl?: string;
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.downloadUrl) {
+        showToast(data.error?.message ?? "Could not create download link.");
+        return;
+      }
+      window.open(data.downloadUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadZip = async (openWhatsApp = false) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/guest/events/${event.slug}/downloads/zip`, {
+        method: "POST",
+        headers: getCsrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json()) as {
+        downloadUrl?: string;
+        whatsappUrl?: string;
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.downloadUrl) {
+        showToast(data.error?.message ?? "Could not prepare ZIP download.");
+        return;
+      }
+      if (data.whatsappUrl) setZipWhatsAppUrl(data.whatsappUrl);
+      if (openWhatsApp && data.whatsappUrl) {
+        window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
+      } else {
+        window.open(data.downloadUrl, "_blank", "noopener,noreferrer");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Handle redirect return from Paystack / Mock checkout (?paymentRef=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const paymentRef = sp.get("paymentRef");
+    if (!paymentRef) return;
+
+    fetch(`/api/guest/events/${event.slug}/payments/verify`, {
+      method: "POST",
+      headers: getCsrfHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ reference: paymentRef }),
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as { ok?: boolean; status?: string };
+        if (data.ok || data.status === "PAID") {
+          const r = await fetch(`/api/guest/events/${event.slug}/results?tab=matches&limit=60`);
+          if (r.ok) {
+            const rJson = (await r.json()) as { photos: GuestPhoto[] };
+            setUnlockedPhotos(rJson.photos.filter((p) => p.owned || p.isFree));
+          }
+          setScreen("unlocked");
+          showToast("Payment verified — your photos are unlocked!");
+        } else if (data.status === "PENDING") {
+          showToast("Payment is pending bank confirmation. Refresh in a moment.");
+        } else {
+          showToast("Payment was not completed. You can retry safely.");
+        }
+      })
+      .catch(() => {});
+  }, [event.slug, showToast]);
 
   // Quote computation using exact integer kobo math
   const quote = useMemo(() => {
@@ -1223,6 +1312,75 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
         </section>
       )}
 
+      {/* SCREEN: UNLOCKED DOWNLOADS (matches guest-prototype s6) */}
+      {screen === "unlocked" && (
+        <section className="flex flex-1 flex-col">
+          <div className="mx-auto my-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl text-white">
+            ✓
+          </div>
+          <h1 className="text-center text-2xl">Your photos are unlocked</h1>
+          <p className="mt-1 text-center text-sm text-mute">
+            {unlockedPhotos.length} full-resolution{" "}
+            {unlockedPhotos.length === 1 ? "photo" : "photos"} ready to download
+          </p>
+
+          <div className="my-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {unlockedPhotos.map((p) => (
+              <div
+                key={p.id}
+                className="relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-[#efe8dc]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.thumbUrl}
+                  alt="Unlocked photo"
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleDownloadSingle(p.id)}
+                  className="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-accent px-2 py-1.5 text-[11px] font-semibold text-white"
+                >
+                  Download HD
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="sticky bottom-0 mt-auto space-y-2 bg-gradient-to-t from-bg via-bg to-transparent pb-2 pt-4">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleDownloadZip(false)}
+              className="btn-primary w-full rounded-[14px] py-3.5 text-base"
+            >
+              {busy ? "Preparing ZIP…" : "Download all (ZIP)"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                zipWhatsAppUrl
+                  ? window.open(zipWhatsAppUrl, "_blank", "noopener,noreferrer")
+                  : void handleDownloadZip(true)
+              }
+              className="btn-ghost w-full rounded-[14px] py-3 text-sm"
+            >
+              Send to my WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="w-full py-1.5 text-xs text-mute underline"
+            >
+              Delete my selfie now
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* SCREEN: DELETED CONFIRMATION */}
       {screen === "deleted" && (
         <section className="surface-card flex flex-1 flex-col items-center justify-center space-y-4 p-6 text-center">
@@ -1240,6 +1398,13 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
       {/* Always-visible Privacy Controls Footer */}
       {screen !== "deleted" && (
         <footer className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line pt-4 text-xs text-mute">
+          <button
+            type="button"
+            onClick={() => setShowRecoveryModal(true)}
+            className="underline hover:text-ink"
+          >
+            Recover unlocked photos
+          </button>
           <button
             type="button"
             onClick={() => setShowDeleteConfirm(true)}
@@ -1321,52 +1486,46 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
         </div>
       )}
 
-      {/* Checkout Quote Sheet (Paystack execution wired in Phase 3) */}
+      {/* Live Checkout Sheet (Paystack / Mock / Pay-later / Third-party / Sponsored) */}
       {showCheckoutSheet && (
-        <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-ink/55 sm:items-center sm:p-4"
-          onClick={() => setShowCheckoutSheet(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-t-3xl bg-card p-6 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-xl">Unlock full-resolution photos</h2>
-            <div className="my-4 space-y-1.5 text-sm">
-              <div className="flex justify-between text-mute">
-                <span>
-                  {selectedIds.size > 0
-                    ? `${selectedIds.size} selected photo${selectedIds.size > 1 ? "s" : ""}`
-                    : `All ${matchTotal} matched photos`}
-                </span>
-                <strong className="text-ink">
-                  {formatMinorCurrency(quote.amountInt, event.currency)}
-                </strong>
-              </div>
-              <div className="flex justify-between text-mute">
-                <span>Processing fee</span>
-                <strong className="text-ink">
-                  {formatMinorCurrency(quote.feeInt, event.currency)}
-                </strong>
-              </div>
-              <div className="mt-2 flex justify-between border-t border-line pt-2 text-base font-semibold">
-                <span>Total</span>
-                <span>{formatMinorCurrency(quote.totalChargedInt, event.currency)}</span>
-              </div>
-            </div>
-            <div className="rounded-xl bg-[#efe8dc] p-3 text-xs text-mute">
-              Paystack checkout (Card, Bank transfer, USSD), Pay-later links, Third-party
-              payer, and instant ZIP downloads connect here in Phase 3.
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowCheckoutSheet(false)}
-              className="btn-primary mt-4 w-full"
-            >
-              Close preview
-            </button>
-          </div>
-        </div>
+        <GuestCheckoutSheet
+          eventSlug={event.slug}
+          currency={event.currency}
+          selectedPhotoIds={Array.from(selectedIds)}
+          matchTotal={matchTotal}
+          amountInt={quote.amountInt}
+          feeInt={quote.feeInt}
+          totalChargedInt={quote.totalChargedInt}
+          sponsoredMode={event.sponsoredMode}
+          onClose={() => setShowCheckoutSheet(false)}
+          onToast={showToast}
+          onUnlocked={async (msg) => {
+            setShowCheckoutSheet(false);
+            showToast(msg);
+            const r = await fetch(
+              `/api/guest/events/${event.slug}/results?tab=matches&limit=60`
+            );
+            if (r.ok) {
+              const rJson = (await r.json()) as { photos: GuestPhoto[] };
+              setUnlockedPhotos(rJson.photos.filter((p) => p.owned || p.isFree));
+            }
+            setScreen("unlocked");
+          }}
+        />
+      )}
+
+      {/* OTP Recovery Modal */}
+      {showRecoveryModal && (
+        <GuestRecoveryModal
+          eventSlug={event.slug}
+          onClose={() => setShowRecoveryModal(false)}
+          onRecovered={(restored) => {
+            setShowRecoveryModal(false);
+            setUnlockedPhotos(restored);
+            setScreen("unlocked");
+            showToast(`Restored ${restored.length} unlocked photos`);
+          }}
+        />
       )}
 
       {/* Delete My Data Confirmation Modal */}
