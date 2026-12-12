@@ -1,7 +1,9 @@
 import { prisma } from "./db";
+import { hardDeleteGuestSessionData } from "./deletion";
 import { processUploadedPhoto } from "./image";
 import { logger, reportError } from "./logger";
 import { reconcilePendingPurchases } from "./payments";
+import { purgeEventFaceData } from "./privacy";
 import { getFaceProvider, getJobQueue, getStorageProvider } from "@/providers";
 
 let registeredQueueRef: unknown = null;
@@ -210,6 +212,14 @@ export function ensureJobHandlersRegistered(): void {
   queue.registerHandler("payment.reconcile", async ({ olderThanMinutes }) => {
     const summary = await reconcilePendingPurchases(olderThanMinutes);
     logger.info("payment_reconciliation_finished", summary);
+  });
+
+  queue.registerHandler("privacy.delete_guest", async ({ guestSessionId, actor }) => {
+    await hardDeleteGuestSessionData({ guestSessionId, actor });
+  });
+
+  queue.registerHandler("privacy.purge_event_faces", async ({ eventId, actor }) => {
+    await purgeEventFaceData({ eventId, actor });
   });
 
   registeredQueueRef = queue;

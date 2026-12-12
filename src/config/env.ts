@@ -39,6 +39,10 @@ const envSchema = z
       .string()
       .min(32)
       .default("dev_only_replace_with_64_hex_chars_csrf_secret_000000000000000000"),
+    CRON_SECRET: z
+      .string()
+      .min(16)
+      .default("dev_only_cron_secret_replace_in_prod"),
 
     DEFAULT_PRICE_PER_PHOTO_MINOR: z.coerce.number().int().min(0).default(50000),
     DEFAULT_GALLERY_CAP_MINOR: z.coerce.number().int().min(0).default(300000),

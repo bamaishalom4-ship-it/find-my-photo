@@ -12,6 +12,7 @@ import { detectAllowedImageMagic } from "@/lib/image";
 import { logger } from "@/lib/logger";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getFaceProvider } from "@/providers";
+import { MockFaceProvider } from "@/providers/face/mock";
 
 const MAX_SELFIE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -179,9 +180,13 @@ export async function POST(
 
     let matchedEntries = searchResult.matches;
 
-    // In mock mode, if the in-memory mock collection is empty (e.g. seeded in a separate CLI process),
+    // In mock mode, ONLY if the in-memory mock collection is completely empty (e.g. seeded in a separate CLI process),
     // deterministically select matching photos from this event's DB FaceRecords respecting opt-outs & children setting.
-    if (faceProvider.name === "mock" && matchedEntries.length === 0) {
+    if (
+      faceProvider instanceof MockFaceProvider &&
+      faceProvider.getCollectionSize(collectionId) === 0 &&
+      matchedEntries.length === 0
+    ) {
       const dbFaces = await prisma.faceRecord.findMany({
         where: {
           eventId: event.id,

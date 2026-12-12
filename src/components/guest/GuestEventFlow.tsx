@@ -1412,6 +1412,9 @@ export function GuestEventFlow({ initial }: { initial: GuestEventPayload }) {
           >
             Delete my selfie &amp; data now
           </button>
+          <Link href={`/e/${event.slug}/opt-out`} className="underline hover:text-ink">
+            I don&apos;t want to be searchable at this event
+          </Link>
           <button
             type="button"
             onClick={() => {

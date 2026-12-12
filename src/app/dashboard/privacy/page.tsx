@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PrivacyPurgeCard } from "@/components/photographer/PrivacyPurgeCard";
 import { getAppConfig } from "@/config/app";
 import { getServerSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -10,13 +11,22 @@ export default async function PrivacyPage() {
   if (!session) redirect("/login");
 
   const config = getAppConfig();
-  const [consentsCount, optOutsCount, deletionsCount] = await Promise.all([
+  const [consentsCount, optOutsCount, deletionsCount, purgeableEvents] = await Promise.all([
     prisma.consentRecord.count({ where: { event: { ownerId: session.userId } } }),
     prisma.optOut.count({ where: { event: { ownerId: session.userId } } }),
     prisma.auditLog.count({
       where: {
         action: { in: ["GUEST_DATA_HARD_DELETED", "EVENT_FACES_PURGED"] },
       },
+    }),
+    prisma.event.findMany({
+      where: {
+        ownerId: session.userId,
+        faceDataPurgedAt: null,
+        OR: [{ faceSearchEnabled: true }, { faceCollectionId: { not: null } }],
+      },
+      orderBy: { date: "desc" },
+      select: { id: true, title: true },
     }),
   ]);
 
@@ -79,6 +89,8 @@ export default async function PrivacyPage() {
           </span>
         </div>
       </div>
+
+      <PrivacyPurgeCard events={purgeableEvents} />
     </div>
   );
 }
