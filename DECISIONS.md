@@ -51,4 +51,16 @@ This document records architectural choices, safe defaults for ambiguous require
 | 2 | **Photographer payout mechanism & KYC** (Paystack transfers/subaccounts vs manual weekly payout) | `PAYOUT_PROVIDER_MODE` (`manual_weekly` \| `paystack_subaccount` \| `paystack_transfer`) | `manual_weekly` (records verified bank details encrypted at rest and calculates periodic payout ledgers without executing live transfers). |
 | 3 | **Final pricing & platform fee** | `DEFAULT_PRICE_PER_PHOTO_MINOR`, `DEFAULT_GALLERY_CAP_MINOR`, `DEFAULT_PLATFORM_FEE_PCT`, `DEFAULT_PROCESSING_FEE_MINOR` + per-event overrides | `₦500`/photo, `₦3,000` cap, `10%` platform fee, `₦50` processing fee. |
 | 4 | **SMS/WhatsApp provider for OTP & reminders** | `MESSAGE_PROVIDER` (`mock` \| `termii` \| `twilio` \| `whatsapp_cloud`) + `MessageProvider` interface | `mock` (console redacted log + in-memory test outbox + standard `wa.me` share links). |
-| 5 | **Children's faces searchable by default** | `DEFAULT_CHILDREN_SEARCHABLE` + per-event `Event.childrenSearchable` boolean | `false` (OFF by default). When turned on per event, requires explicit parent/guardian consent line. Age estimation limits will be documented explicitly in the UI and privacy docs. |
+| 5 | **Children's faces searchable by default** | `DEFAULT_CHILDREN_SEARCHABLE` + per-event `Event.childrenSearchable` boolean | `false` (OFF by default). When turned on per event, requires explicit parent/guardian consent line. Age estimation limits are documented explicitly in the UI, `SECURITY_NOTES.md`, and `docs/LEGAL_PRIVACY_AND_TERMS_DRAFT.md`. |
+
+---
+
+## 5. Phase 7 Launch Readiness Artifacts
+
+- Threat model & residual risks: [`SECURITY_NOTES.md`](SECURITY_NOTES.md)
+- Complete scenario test report: [`TEST_REPORT.md`](TEST_REPORT.md)
+- Backup & restore plan: [`docs/BACKUP_AND_RESTORE.md`](docs/BACKUP_AND_RESTORE.md)
+- Monitoring & alerts guide: [`docs/MONITORING_AND_ALERTS.md`](docs/MONITORING_AND_ALERTS.md)
+- Incident playbooks & production cutover checklist: [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md)
+- Legal privacy & terms drafts (for lawyer review): [`docs/LEGAL_PRIVACY_AND_TERMS_DRAFT.md`](docs/LEGAL_PRIVACY_AND_TERMS_DRAFT.md)
+- 1-photographer pilot plan: [`docs/PILOT_PLAN.md`](docs/PILOT_PLAN.md)
