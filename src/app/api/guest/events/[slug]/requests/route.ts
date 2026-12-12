@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { AppError, handleApiError } from "@/lib/errors";
 import { getGuestSessionForEvent } from "@/lib/guest-auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getMessageProvider } from "@/providers";
 
 const requestSchema = z.object({
   type: z.enum(["FIND_ME", "PRIVACY", "WRONG_MATCH", "OTHER"]),
@@ -31,7 +32,10 @@ export async function POST(
       throw new AppError(429, "RATE_LIMITED", t("common.rateLimited"));
     }
 
-    const event = await prisma.event.findUnique({ where: { slug } });
+    const event = await prisma.event.findUnique({
+      where: { slug },
+      include: { owner: { select: { email: true } } },
+    });
     if (!event) {
       throw new AppError(404, "EVENT_NOT_FOUND", "Event not found.");
     }
@@ -73,6 +77,17 @@ export async function POST(
           type: issue.type,
         },
       },
+    });
+
+    await getMessageProvider().send({
+      channel: "email",
+      recipient: event.owner.email,
+      subject:
+        issue.type === "PRIVACY"
+          ? `Privacy concern reported for ${event.title}`
+          : `New guest request for ${event.title}`,
+      body: `A guest submitted a ${issue.type.replaceAll("_", " ").toLowerCase()} request for "${event.title}". Review it in your Requests inbox.`,
+      purpose: "REQUEST_UPDATE",
     });
 
     return NextResponse.json(

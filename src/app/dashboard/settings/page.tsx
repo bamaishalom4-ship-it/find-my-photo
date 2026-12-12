@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { StudioSettingsClient } from "@/components/photographer/StudioSettingsClient";
 import { getServerSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getMessageProvider } from "@/providers";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function SettingsPage() {
       email={user.email}
       emailVerified={Boolean(user.emailVerifiedAt)}
       totpEnabled={user.totpEnabled}
+      messageProviderName={getMessageProvider().name}
       plan={{
         name: user.plan.name,
         maxEvents: user.plan.maxEvents,

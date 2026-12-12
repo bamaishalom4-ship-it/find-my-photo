@@ -11,24 +11,28 @@ export default async function PrivacyPage() {
   if (!session) redirect("/login");
 
   const config = getAppConfig();
-  const [consentsCount, optOutsCount, deletionsCount, purgeableEvents] = await Promise.all([
-    prisma.consentRecord.count({ where: { event: { ownerId: session.userId } } }),
-    prisma.optOut.count({ where: { event: { ownerId: session.userId } } }),
-    prisma.auditLog.count({
-      where: {
-        action: { in: ["GUEST_DATA_HARD_DELETED", "EVENT_FACES_PURGED"] },
-      },
-    }),
-    prisma.event.findMany({
-      where: {
-        ownerId: session.userId,
-        faceDataPurgedAt: null,
-        OR: [{ faceSearchEnabled: true }, { faceCollectionId: { not: null } }],
-      },
-      orderBy: { date: "desc" },
-      select: { id: true, title: true },
-    }),
-  ]);
+  const [consentsCount, optOutsCount, guestDeletionsCount, purgedEventsCount, purgeableEvents] =
+    await Promise.all([
+      prisma.consentRecord.count({ where: { event: { ownerId: session.userId } } }),
+      prisma.optOut.count({ where: { event: { ownerId: session.userId } } }),
+      prisma.guestSession.count({
+        where: { event: { ownerId: session.userId }, deletedAt: { not: null } },
+      }),
+      prisma.event.count({
+        where: { ownerId: session.userId, faceDataPurgedAt: { not: null } },
+      }),
+      prisma.event.findMany({
+        where: {
+          ownerId: session.userId,
+          faceDataPurgedAt: null,
+          OR: [{ faceSearchEnabled: true }, { faceCollectionId: { not: null } }],
+        },
+        orderBy: { date: "desc" },
+        select: { id: true, title: true },
+      }),
+    ]);
+
+  const deletionsCount = guestDeletionsCount + purgedEventsCount;
 
   return (
     <div>

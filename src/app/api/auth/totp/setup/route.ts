@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import QRCode from "qrcode";
 import { getAppConfig } from "@/config/app";
 import { requirePhotographer } from "@/lib/auth";
 import {
@@ -22,6 +23,11 @@ export async function POST(request: Request) {
       session.email,
       getAppConfig().appName
     );
+    const qrDataUrl = await QRCode.toDataURL(otpauthUri, {
+      width: 220,
+      margin: 1,
+      color: { dark: "#1d1a17", light: "#ffffff" },
+    });
 
     await prisma.user.update({
       where: { id: session.userId },
@@ -31,7 +37,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ secret, otpauthUri });
+    return NextResponse.json({ secret, otpauthUri, qrDataUrl });
   } catch (error) {
     return handleApiError(error, "POST /api/auth/totp/setup");
   }

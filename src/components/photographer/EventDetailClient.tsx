@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EventGalleryTab } from "@/components/photographer/EventGalleryTab";
+import { EventSalesTab } from "@/components/photographer/EventSalesTab";
 import { EventShareTab } from "@/components/photographer/EventShareTab";
 import { EventUploadTab } from "@/components/photographer/EventUploadTab";
+import { RequestsInboxClient } from "@/components/photographer/RequestsInboxClient";
 import { useToast } from "@/components/photographer/ToastProvider";
 import { getCsrfHeaders } from "@/lib/client-csrf";
 
@@ -48,6 +50,7 @@ export function EventDetailClient({ event }: { event: EventDetailData }) {
 
   const [tab, setTab] = useState<TabKey>(initialTab);
   const [status, setStatus] = useState(event.status);
+  const [openRequestCount, setOpenRequestCount] = useState(event.openRequestCount);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const accessLabel =
@@ -146,7 +149,7 @@ export function EventDetailClient({ event }: { event: EventDetailData }) {
             ["upload", "Upload"],
             ["gallery", "Gallery"],
             ["share", "Share"],
-            ["requests", `Requests (${event.openRequestCount})`],
+            ["requests", `Requests (${openRequestCount})`],
             ["sales", "Sales"],
           ] as const
         ).map(([key, label]) => (
@@ -190,18 +193,13 @@ export function EventDetailClient({ event }: { event: EventDetailData }) {
       )}
 
       {tab === "requests" && (
-        <div className="surface-card p-6 text-center text-sm text-mute">
-          No open requests for this event yet. Guest request handling and approval actions
-          will connect here in Phases 2 &amp; 5.
-        </div>
+        <RequestsInboxClient
+          eventId={event.id}
+          onOpenCountChange={setOpenRequestCount}
+        />
       )}
 
-      {tab === "sales" && (
-        <div className="surface-card p-6 text-center text-sm text-mute">
-          Event analytics, revenue-by-day charts, purchase reconciliation, and CSV export
-          arrive in Phase 5 after payments are wired in Phase 3.
-        </div>
-      )}
+      {tab === "sales" && <EventSalesTab eventId={event.id} />}
     </div>
   );
 }

@@ -1,8 +1,17 @@
 import { redirect } from "next/navigation";
+import {
+  RequestsInboxClient,
+  type PhotographerRequestItem,
+} from "@/components/photographer/RequestsInboxClient";
+import { PRIVACY_OVERDUE_MS } from "@/lib/analytics";
 import { getServerSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+function isPrivacyOverdue(createdAt: Date): boolean {
+  return Date.now() - createdAt.getTime() > PRIVACY_OVERDUE_MS;
+}
 
 export default async function RequestsPage() {
   const session = await getServerSession();
@@ -10,10 +19,35 @@ export default async function RequestsPage() {
 
   const issues = await prisma.reportedIssue.findMany({
     where: { event: { ownerId: session.userId } },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: { event: { select: { title: true } } },
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    take: 100,
+    include: {
+      event: { select: { id: true, title: true } },
+      photo: { select: { id: true, originalFilename: true, isHidden: true } },
+    },
   });
+
+  const initialRequests: PhotographerRequestItem[] = issues.map((issue) => ({
+    id: issue.id,
+    eventId: issue.eventId,
+    eventTitle: issue.event.title,
+    type: issue.type,
+    guestLabel: issue.guestLabel,
+    message: issue.message,
+    status: issue.status,
+    resolution: issue.resolution,
+    photoId: issue.photoId,
+    photoFilename: issue.photo?.originalFilename ?? null,
+    photoIsHidden: issue.photo?.isHidden ?? false,
+    approvalId: null,
+    approvalStatus: null,
+    isOverduePrivacy:
+      issue.type === "PRIVACY" &&
+      issue.status === "OPEN" &&
+      isPrivacyOverdue(issue.createdAt),
+    createdAt: issue.createdAt.toISOString(),
+    resolvedAt: issue.resolvedAt ? issue.resolvedAt.toISOString() : null,
+  }));
 
   return (
     <div>
@@ -24,31 +58,7 @@ export default async function RequestsPage() {
         </p>
       </div>
 
-      <div className="surface-card p-5">
-        {issues.length === 0 ? (
-          <p className="py-8 text-center text-sm text-mute">
-            No open guest requests yet. Guest requests and approval actions are connected in
-            Phases 2 &amp; 5.
-          </p>
-        ) : (
-          <div className="divide-y divide-line">
-            {issues.map((item) => (
-              <div key={item.id} className="py-3">
-                <div className="text-xs font-semibold text-accent">
-                  {item.type.replaceAll("_", " ")} · {item.event.title}
-                </div>
-                <div className="mt-1 text-sm text-ink">{item.message}</div>
-                <div className="mt-0.5 text-xs text-mute">{item.guestLabel}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="mt-4 rounded-xl bg-warn p-3.5 text-xs text-[#5d4710]">
-        You can see messages and aggregate counts only. Guest selfies are never shown to
-        photographers.
-      </div>
+      <RequestsInboxClient initialRequests={initialRequests} />
     </div>
   );
 }
